@@ -38,6 +38,7 @@ Make the change, push the branch and open a pull request. CI runs the checks.
 ```sh
 dart format .                  # auto-format
 flutter analyze --fatal-infos  # static analysis; infos fail the build
+flutter test                   # CI also holds lib/ to a line-coverage floor
 ```
 
 ### After you open the pull request
@@ -102,12 +103,14 @@ title can be fixed before merge.
 ### What CI checks
 
 `main` is protected: every change arrives through a PR, and the branch ruleset
-holds the merge until `check` and `min Flutter (3.32.0)` are green.
+holds the merge until `check`, `test (stable)`, `test (beta)`, `pana` and
+`min Flutter (3.32.0)` are green.
 
 | Check | What it runs |
 |---|---|
 | `check` | format, `flutter analyze --fatal-infos`, `flutter pub publish --dry-run` |
 | `test (stable)`, `test (beta)` | `flutter test` in the package, with a coverage floor, and in `example/` |
+| `pana` | the pub.dev score; any point below the maximum fails |
 | `build catalog` | builds `example/` for the web |
 | `min Flutter (3.32.0)` | analyze on the oldest Flutter `pubspec.yaml` claims |
 | `dependency review` | fails if the PR adds a package or action with a known vulnerability |
