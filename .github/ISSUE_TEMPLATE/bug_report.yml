@@ -1,0 +1,68 @@
+name: 🐛 Bug report
+description: The generator, a widget or the brand file reading behaves wrong, or throws
+title: "[Bug]: "
+labels: ["bug"]
+type: Bug
+assignees: ["Franklyn-R-Silva"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Only the first box and the checkbox at the end are required — a short report
+        is better than none, and follow-up questions are fine.
+        Not sure it is a bug? Ask in [Discussions](https://github.com/Franklyn-R-Silva/brand_design_system/discussions/categories/q-a).
+        For a security problem, do not open an issue: [report it privately](https://github.com/Franklyn-R-Silva/brand_design_system/security/advisories/new).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what the package did, and what you expected instead. A screenshot helps a lot for anything visual. If you'd like to send the fix yourself, say so.
+      placeholder: I run the generator on my brand folder, and ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Optional. What to do, in order, to see it happen.
+      placeholder: |
+        1. ...
+        2. ...
+        3. See the error
+  - type: input
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Optional. A link to a repository or gist that shows the problem; a minimal one makes the fix fast.
+      placeholder: "https://github.com/<you>/<repro>"
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal sample
+      description: The smallest brand JSON, command or widget setup that shows it. This is what makes a fix fast.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "The `brand_design_system` version from `pubspec.lock` and `flutter --version`, if you have them handy."
+      placeholder: "brand_design_system 0.1.0, Flutter 3.x.y (stable)"
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - Web
+        - Android
+        - iOS
+        - Windows
+        - macOS
+        - Linux
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [existing issues](https://github.com/Franklyn-R-Silva/brand_design_system/issues?q=is%3Aissue) and this is not one of them.
+          required: true

@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Nothing here writes to the repository; a job that ever needs to asks for it.
+permissions:
+  contents: read
+
+# A new push to a PR makes the run in progress obsolete. Runs on main are never
+# cancelled, so every merge keeps a complete result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# No test job yet: the package has no code to test. It comes with the first
+# tests, together with a coverage floor, and the release workflow already runs
+# `flutter test`.
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+
+      # Also resolves example/, so the analyzer below covers the example too.
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      # Infos fail too: a deprecation left as an info today is a compile error
+      # on the next Flutter, and pub.dev docks points for lint issues.
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      # Catches packaging problems — a missing file, a bad pubspec, an oversized
+      # archive — on the PR instead of at release time.
+      #
+      # `pub publish --dry-run` exits non-zero on *any* warning, including a
+      # dirty working tree — which says nothing about the package. Show the
+      # diff first so that failure arrives with its cause attached.
+      - name: Validate the published package
+        run: |
+          git --no-pager diff
+          flutter pub publish --dry-run
+
+  min-flutter:
+    name: min Flutter (3.32.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pubspec.yaml promises `flutter: >=3.32.0`; every other job runs on a
+      # current SDK, where an API added after the floor compiles fine. Keep
+      # this version equal to the pubspec's lower bound.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.32.0
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Errors and warnings only: infos are style, judged on stable in `check`.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Dependabot alerts only fire once a vulnerable version is on main; this
+      # stops a PR from bringing one in (a pub package or an action).
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

@@ -1,0 +1,25 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+pubspec.lock
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.log
+
+# macOS
+.DS_Store
+
+# Generated example runners (regenerate with `flutter create --platforms=... .`)
+example/windows/
+example/linux/
+example/macos/
+example/android/
+example/ios/
+example/web/
+example/.metadata

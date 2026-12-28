@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1040" height="690" viewBox="0 0 1040 690">
+  <!-- Exported to how-it-works.png (2x) with: rsvg-convert -z 2 -o screenshots/how-it-works.png screenshots/how-it-works.svg
+       Needs the Red Hat Display, Text and Mono fonts installed. The brands are fictional. -->
+  <title>How it will work: the generator reads the chosen brand folder at build time, writes its colors and asset paths as Dart constants, copies only that brand's files into the app's assets, and the app builds its themes and logo from them</title>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#1A2743"/>
+    </pattern>
+    <marker id="head-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#60A5FA"/>
+    </marker>
+    <marker id="head-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#34D399"/>
+    </marker>
+    <marker id="head-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#A78BFA"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="690" fill="#0E172B"/>
+  <rect width="1040" height="690" fill="url(#dots)"/>
+
+  <!-- Boxes -->
+  <g fill="#15223D" stroke-width="1.5">
+    <rect x="40" y="40" width="300" height="400" rx="14" stroke="#60A5FA"/>
+    <rect x="400" y="40" width="600" height="170" rx="14" stroke="#34D399"/>
+    <rect x="400" y="250" width="330" height="190" rx="14" stroke="#A78BFA"/>
+    <rect x="760" y="250" width="240" height="190" rx="14" stroke="#A78BFA"/>
+    <rect x="40" y="510" width="960" height="150" rx="14" stroke="#FB923C"/>
+  </g>
+  <g font-family="'Red Hat Display', 'Noto Sans', sans-serif" font-size="20" font-weight="700" fill="#F8FAFC">
+    <text x="64" y="78">Brand folders</text>
+    <text x="424" y="78">Generator</text>
+    <text x="424" y="288">Generated Dart</text>
+    <text x="784" y="288">App assets</text>
+    <text x="64" y="548">Your app</text>
+  </g>
+  <g font-family="'Red Hat Text', 'Noto Sans', sans-serif" font-size="14" fill="#94A3B8">
+    <text x="64" y="102">one per company you ship to</text>
+    <text x="424" y="102">runs at build time: checks the chosen brand.json and fills in defaults</text>
+    <text x="424" y="312">so const widgets stay const</text>
+    <text x="784" y="312">only the chosen brand</text>
+    <text x="64" y="572">one codebase; the build decides which brand it wears</text>
+  </g>
+
+  <!-- 1. Brand folders: brand_a is the one picked for this build -->
+  <rect x="56" y="140" width="268" height="106" rx="10" fill="#FB923C" fill-opacity="0.08" stroke="#FB923C" stroke-width="1.5"/>
+  <g font-family="'Red Hat Mono', monospace" font-size="14" fill="#CBD5E1">
+    <text x="68" y="132">brands/</text>
+    <text x="68" y="162" fill="#F8FAFC" font-weight="600">├─ brand_a/</text>
+    <text x="68" y="188">│   brand.json</text>
+    <text x="68" y="212">│   logos/</text>
+    <text x="68" y="236">│   fonts/</text>
+    <g fill="#64748B">
+      <text x="68" y="274">└─ brand_b/</text>
+      <text x="68" y="300">    brand.json</text>
+      <text x="68" y="324">    logos/</text>
+      <text x="68" y="348">    fonts/</text>
+    </g>
+  </g>
+  <g stroke="#475569" stroke-width="1">
+    <circle cx="270" cy="157" r="7" fill="#FB923C"/>
+    <circle cx="288" cy="157" r="7" fill="#6366F1"/>
+    <circle cx="306" cy="157" r="7" fill="#F8FAFC"/>
+  </g>
+  <g stroke="#475569" stroke-width="1" opacity="0.55">
+    <circle cx="270" cy="269" r="7" fill="#2DD4BF"/>
+    <circle cx="288" cy="269" r="7" fill="#F472B6"/>
+    <circle cx="306" cy="269" r="7" fill="#0F172A"/>
+  </g>
+  <text x="312" y="236" text-anchor="end" font-family="'Red Hat Text', sans-serif" font-size="12.5" font-weight="700" fill="#FDBA74">this build</text>
+  <g font-family="'Red Hat Text', sans-serif" font-size="13" fill="#94A3B8">
+    <text x="64" y="384">brand.json holds the names, the colors</text>
+    <text x="64" y="404">(#rrggbb) and which logo and font</text>
+    <text x="64" y="424">files to use.</text>
+  </g>
+
+  <!-- A to B -->
+  <path d="M340 162 H392" stroke="#60A5FA" stroke-width="2.5" marker-end="url(#head-sky)"/>
+
+  <!-- 2. Generator checks -->
+  <g fill="#0E172B" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.5">
+    <rect x="424" y="128" width="176" height="58" rx="10"/>
+    <rect x="612" y="128" width="176" height="58" rx="10"/>
+    <rect x="800" y="128" width="176" height="58" rx="10"/>
+  </g>
+  <g fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M440 152 l4 4 l8 -9"/>
+    <path d="M628 152 l4 4 l8 -9"/>
+    <path d="M816 152 l4 4 l8 -9"/>
+  </g>
+  <g font-family="'Red Hat Text', sans-serif">
+    <g font-size="15" font-weight="700" fill="#F8FAFC">
+      <text x="462" y="155">Colors</text>
+      <text x="650" y="155">Files</text>
+      <text x="838" y="155">Keys</text>
+    </g>
+    <g font-size="12.5" fill="#94A3B8">
+      <text x="462" y="175">each one a #rrggbb</text>
+      <text x="650" y="175">referenced files exist</text>
+      <text x="838" y="175">required ones set</text>
+    </g>
+  </g>
+
+  <!-- B to C1 and C2 -->
+  <path d="M565 210 V242" stroke="#34D399" stroke-width="2.5" marker-end="url(#head-emerald)"/>
+  <path d="M880 210 V242" stroke="#34D399" stroke-width="2.5" marker-end="url(#head-emerald)"/>
+
+  <!-- 3a. Generated Dart: values only, the names around them are not settled -->
+  <rect x="416" y="326" width="298" height="98" rx="8" fill="#0B1222"/>
+  <g font-family="'Red Hat Mono', monospace" font-size="12.5">
+    <text x="430" y="350" fill="#64748B">// written by the generator</text>
+    <text x="430" y="372" fill="#F8FAFC"><tspan fill="#C4B5FD">const</tspan> primary = Color(<tspan fill="#FDBA74">0xFFFB923C</tspan>);</text>
+    <text x="430" y="394" fill="#F8FAFC"><tspan fill="#C4B5FD">const</tspan> accent  = Color(<tspan fill="#A5B4FC">0xFF6366F1</tspan>);</text>
+    <text x="430" y="416" fill="#F8FAFC"><tspan fill="#C4B5FD">const</tspan> logo    = <tspan fill="#6EE7B7">'…/logo.svg'</tspan>;</text>
+  </g>
+
+  <!-- 3b. App assets: brand_b never ships -->
+  <g font-family="'Red Hat Mono', monospace" font-size="14">
+    <text x="784" y="350" fill="#CBD5E1">logos/</text>
+    <text x="784" y="376" fill="#CBD5E1">fonts/</text>
+    <text x="784" y="408" fill="#64748B">brand_b/</text>
+  </g>
+  <path d="M780 403 H856" stroke="#64748B" stroke-width="1.5"/>
+  <g fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M960 345 l4 4 l8 -9"/>
+    <path d="M960 371 l4 4 l8 -9"/>
+  </g>
+  <text x="784" y="428" font-family="'Red Hat Text', sans-serif" font-size="12.5" fill="#64748B">never reaches the app</text>
+
+  <!-- C1 and C2 to D -->
+  <path d="M565 440 V502" stroke="#A78BFA" stroke-width="2.5" marker-end="url(#head-violet)"/>
+  <path d="M880 440 V502" stroke="#A78BFA" stroke-width="2.5" marker-end="url(#head-violet)"/>
+
+  <!-- 4. Your app -->
+  <g fill="#0E172B" stroke="#FB923C" stroke-opacity="0.5" stroke-width="1.5">
+    <rect x="64" y="592" width="292" height="52" rx="10"/>
+    <rect x="374" y="592" width="292" height="52" rx="10"/>
+    <rect x="684" y="592" width="292" height="52" rx="10"/>
+  </g>
+  <g stroke="#475569" stroke-width="1">
+    <circle cx="88" cy="618" r="8" fill="#FB923C"/>
+    <circle cx="398" cy="618" r="8" fill="#6366F1"/>
+    <circle cx="708" cy="618" r="8" fill="#F8FAFC"/>
+  </g>
+  <g font-family="'Red Hat Text', sans-serif">
+    <g font-size="15" font-weight="700" fill="#F8FAFC">
+      <text x="106" y="614">Themes</text>
+      <text x="416" y="614">Colors</text>
+      <text x="726" y="614">Logo</text>
+    </g>
+    <g font-size="12.5" fill="#94A3B8">
+      <text x="106" y="633">light and dark, from the brand colors</text>
+      <text x="416" y="633">the brand colors as a ThemeExtension</text>
+      <text x="726" y="633">the variant for the current brightness</text>
+    </g>
+  </g>
+</svg>

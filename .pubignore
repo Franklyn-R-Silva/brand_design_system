@@ -1,0 +1,42 @@
+# NOTE: when a .pubignore exists it REPLACES .gitignore for publishing, so this
+# file must list everything that should be kept out of the published archive.
+
+# Dart / Flutter build & tooling
+.dart_tool/
+.pub-cache/
+.pub/
+build/
+pubspec.lock
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.log
+
+# OS
+.DS_Store
+
+# Media — the README loads the banner and the diagram from GitHub by absolute
+# URL. An image listed under `screenshots:` in pubspec.yaml, which pub.dev reads
+# from the archive, gets a `!screenshots/<file>` line here.
+screenshots/*
+
+# The source of the README banner.
+tool/
+
+# An index of the GitHub docs for AI assistants; the package already ships the
+# README it points to.
+llms.txt
+
+# Example: keep only the source (lib/, test/, pubspec, README); drop generated
+# platform runners and build output.
+example/.dart_tool/
+example/build/
+example/.metadata
+example/android/
+example/ios/
+example/linux/
+example/macos/
+example/windows/
+example/web/
