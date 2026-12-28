@@ -1,5 +1,5 @@
 name: brand_design_system_example
-description: Demonstrates the brand_design_system package.
+description: A Widgetbook catalog of the brand_design_system package.
 publish_to: none
 version: 1.0.0
 
@@ -12,9 +12,15 @@ dependencies:
     sdk: flutter
   brand_design_system:
     path: ../
+  # The catalog. 3.20.2 is the last version that runs on Flutter 3.32.
+  widgetbook: ^3.20.2
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logos/

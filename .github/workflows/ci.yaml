@@ -95,6 +95,10 @@ jobs:
               exit (pct < floor)
             }' coverage/lcov.info
 
+      - name: Run the catalog's tests
+        working-directory: example
+        run: flutter test
+
   min-flutter:
     name: min Flutter (3.32.0)
     runs-on: ubuntu-latest

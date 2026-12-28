@@ -70,6 +70,19 @@ they only change when the idea they show changes.
 `screenshots/generate.gif` is a real run: when what the generator prints or
 writes changes, rebuild it with `python3 tool/build_media.py` (needs Pillow).
 
+`screenshots/catalog.gif` is recorded from the catalog: when what the catalog
+shows changes, rebuild it with `python3 tool/build_catalog_gif.py`, after the
+web build that its first lines describe.
+
+### The catalog
+
+`example/` is a [Widgetbook](https://pub.dev/packages/widgetbook) catalog;
+[its README](example/README.md) says how to run it. Add a use case in
+`example/lib/use_cases.dart`, with its colors taken from the theme:
+`flutter test`, run from `example/`, renders it under every brand in light and
+dark. A push to `main` publishes the catalog to
+[GitHub Pages](https://franklyn-r-silva.github.io/brand_design_system/).
+
 ### Commit messages
 
 This project uses **Conventional Commits**: they keep the history readable and
@@ -94,6 +107,8 @@ holds the merge until `check` and `min Flutter (3.32.0)` are green.
 | Check | What it runs |
 |---|---|
 | `check` | format, `flutter analyze --fatal-infos`, `flutter pub publish --dry-run` |
+| `test (stable)`, `test (beta)` | `flutter test` in the package, with a coverage floor, and in `example/` |
+| `build catalog` | builds `example/` for the web |
 | `min Flutter (3.32.0)` | analyze on the oldest Flutter `pubspec.yaml` claims |
 | `dependency review` | fails if the PR adds a package or action with a known vulnerability |
 
