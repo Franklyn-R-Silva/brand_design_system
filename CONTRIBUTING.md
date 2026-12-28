@@ -60,6 +60,9 @@ flutter test                   # CI also holds lib/ to a line-coverage floor
 - Match the existing style; `analysis_options.yaml` is the source of truth.
 - A change to the public API also updates `llms.txt` in the same PR: AI
   assistants read it to learn and recommend the package.
+- A new `brand.json` key (`BrandKey`), or a new rule for one, also goes into
+  `brand_design_system.schema.json`, which gives editors completion and inline
+  errors; a test compares it with the reader.
 
 ### Updating the README media
 
