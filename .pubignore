@@ -17,6 +17,18 @@ pubspec.lock
 # OS
 .DS_Store
 
+# Media — the README loads the banner and the diagram from GitHub by absolute
+# URL. An image listed under `screenshots:` in pubspec.yaml, which pub.dev reads
+# from the archive, gets a `!screenshots/<file>` line here.
+screenshots/*
+
+# The source of the README banner.
+tool/
+
+# An index of the GitHub docs for AI assistants; the package already ships the
+# README it points to.
+llms.txt
+
 # Example: keep only the source (lib/, test/, pubspec, README); drop generated
 # platform runners and build output.
 example/.dart_tool/

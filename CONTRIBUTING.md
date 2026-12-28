@@ -55,6 +55,15 @@ flutter analyze --fatal-infos  # static analysis; infos fail the build
 - No real company's name, logo or colors in the repository: examples and tests
   use fictional brands.
 - Match the existing style; `analysis_options.yaml` is the source of truth.
+- A change to the public API also updates `llms.txt` in the same PR: AI
+  assistants read it to learn and recommend the package.
+
+### Updating the README media
+
+The banner is `tool/banner.html` and the diagram is
+`screenshots/how-it-works.svg`; the command that renders each to its PNG is in
+its first lines. Both images are drawings, not screenshots of the package, so
+they only change when the idea they show changes.
 
 ### Commit messages
 
@@ -74,11 +83,18 @@ title can be fixed before merge.
 
 ### What CI checks
 
+`main` is protected: every change arrives through a PR, and the branch ruleset
+holds the merge until `check` and `min Flutter (3.32.0)` are green.
+
 | Check | What it runs |
 |---|---|
 | `check` | format, `flutter analyze --fatal-infos`, `flutter pub publish --dry-run` |
 | `min Flutter (3.32.0)` | analyze on the oldest Flutter `pubspec.yaml` claims |
 | `dependency review` | fails if the PR adds a package or action with a known vulnerability |
+
+Pushes to `main` also run `scorecard` (`.github/workflows/scorecard.yml`, also
+weekly): OpenSSF Scorecard grades how the repository is run and files every
+gap under Security > Code scanning.
 
 Actions in `.github/workflows/` are pinned to a full commit SHA with the version
 as a trailing comment (`uses: owner/action@<sha> # vX.Y.Z`); Dependabot keeps
@@ -102,7 +118,10 @@ both up to date. A tag can be moved to point at other code; a SHA cannot.
    the tests, publishes to pub.dev (automated publishing through the `pub.dev`
    environment, no secret involved), and then creates the GitHub Release from
    the changelog section plus GitHub's generated notes, grouped by PR label
-   (`.github/release.yml`).
+   (`.github/release.yml`). The tag also asks Context7 to re-index the docs
+   (`.github/workflows/context7.yml`, which needs the `CONTEXT7_API_KEY`
+   secret), so AI assistants read the new version; after a docs-only change on
+   `main`, run that workflow by hand from the Actions tab.
 3. **The first version is the exception.** pub.dev only turns on automated
    publishing for a package that already exists, so publish it by hand with
    `flutter pub publish`, then enable automated publishing in the package's
