@@ -16,6 +16,17 @@ abstract final class AppBrand {
   static const Color accent = Color(0xFF00897B);
   static const Color navigationBackground = Color(0xFF00004D);
 
+  static const Color onBrand50 = Color(0xFF000000);
+  static const Color onBrand100 = Color(0xFF000000);
+  static const Color onBrand200 = Color(0xFF000000);
+  static const Color onBrand300 = Color(0xFF000000);
+  static const Color onBrand400 = Color(0xFF000000);
+  static const Color onBrand500 = Color(0xFF000000);
+  static const Color onBrand600 = Color(0xFF000000);
+  static const Color onBrand700 = Color(0xFFFFFFFF);
+  static const Color onAccent = Color(0xFF000000);
+  static const Color onNavigationBackground = Color(0xFFFFFFFF);
+
   static const String logoLight = "assets/brand/logos/light \$1.png";
   static const String logoDark = "assets/brand/logos/dark.png";
   static const String appIcon = "assets/brand/icon.png";
