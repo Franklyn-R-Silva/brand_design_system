@@ -1,0 +1,228 @@
+// Pure Dart, without dart:ui: the generator reads the brand under `dart run`.
+import 'dart:convert';
+import 'dart:io';
+
+/// The keys of a brand file. Each value's name is also its default key in the
+/// JSON; a [BrandKeyMap] can rename it.
+enum BrandKey {
+  /// A short identifier, such as `acme`. Required.
+  id,
+
+  /// The app's display name. Required.
+  name,
+
+  /// The name under the launcher icon. Defaults to [name].
+  shortName,
+
+  /// The lightest color of the brand scale, `#rrggbb`. Required.
+  brand50,
+
+  /// A color of the brand scale, `#rrggbb`. Required.
+  brand100,
+
+  /// A color of the brand scale, `#rrggbb`. Required.
+  brand200,
+
+  /// A color of the brand scale, `#rrggbb`. Required.
+  brand300,
+
+  /// A color of the brand scale, `#rrggbb`. Required.
+  brand400,
+
+  /// A color of the brand scale, `#rrggbb`. Required.
+  brand500,
+
+  /// A color of the brand scale, `#rrggbb`. Required.
+  brand600,
+
+  /// The darkest color of the brand scale, `#rrggbb`. Required.
+  brand700,
+
+  /// The accent color, `#rrggbb`. Required.
+  accent,
+
+  /// The navigation background, `#rrggbb`. Defaults to [brand600].
+  navigationBackground,
+
+  /// The logo for light backgrounds, relative to the brand folder. Required.
+  logoLight,
+
+  /// The logo for dark backgrounds, relative to the brand folder. Defaults to
+  /// [logoLight].
+  logoDark,
+
+  /// The font files, relative to the brand folder. Defaults to none.
+  fonts,
+}
+
+/// The name of the brand file inside a brand folder, and the JSON key for each
+/// [BrandKey].
+///
+/// The default reads `brand.json` with the [BrandKey] names. An app that
+/// already has its own brand file renames only what differs:
+/// `BrandKeyMap(fileName: 'marca.json', keys: {BrandKey.name: 'nome'})`.
+class BrandKeyMap {
+  /// A key map that reads [fileName] and renames the [keys] it lists.
+  const BrandKeyMap({this.fileName = 'brand.json', this.keys = const {}});
+
+  /// The brand file inside a brand folder.
+  final String fileName;
+
+  /// The JSON key for each renamed [BrandKey]; the others keep their name.
+  final Map<BrandKey, String> keys;
+
+  /// The JSON key for [key].
+  String operator [](BrandKey key) => keys[key] ?? key.name;
+}
+
+/// A brand file that breaks a rule, and the key that breaks it.
+class BrandException implements Exception {
+  /// An error in [key]: [message].
+  const BrandException(this.key, this.message);
+
+  /// The key as written in the file, such as `brand600` or `fonts[1]`.
+  final String key;
+
+  /// What is wrong with the key.
+  final String message;
+
+  @override
+  String toString() => '$key: $message';
+}
+
+/// One brand, read from a brand folder and validated.
+class Brand {
+  Brand._({
+    required this.id,
+    required this.name,
+    required this.shortName,
+    required this.colors,
+    required this.logoLight,
+    required this.logoDark,
+    required this.fonts,
+  });
+
+  /// Reads the [BrandKeyMap.fileName] file in the brand folder [dir], as
+  /// [Brand.fromJson] does.
+  ///
+  /// Throws a [FileSystemException] when the file is missing and a
+  /// [FormatException] when it is not a JSON object.
+  factory Brand.load(String dir, {BrandKeyMap keys = const BrandKeyMap()}) {
+    final path = '$dir/${keys.fileName}';
+    final json = jsonDecode(File(path).readAsStringSync());
+    if (json is! Map<String, Object?>) {
+      throw FormatException('$path does not hold a JSON object');
+    }
+    return Brand.fromJson(json, dir: dir, keys: keys);
+  }
+
+  /// Validates [json], a brand file of the folder [dir], read with [keys].
+  ///
+  /// Throws a [BrandException] that names the wrong key when a required key
+  /// is missing or empty, a color is not `#rrggbb`, or a file it names is not
+  /// in [dir]. Optional keys that are missing or empty get their default.
+  factory Brand.fromJson(
+    Map<String, Object?> json, {
+    required String dir,
+    BrandKeyMap keys = const BrandKeyMap(),
+  }) {
+    String? optional(BrandKey key) {
+      final value = json[keys[key]];
+      if (value == null) return null;
+      if (value is! String) throw BrandException(keys[key], 'not a string');
+      return value.trim().isEmpty ? null : value.trim();
+    }
+
+    String required(BrandKey key) =>
+        optional(key) ?? (throw BrandException(keys[key], 'required'));
+
+    int color(BrandKey key, String hex) => _hex.hasMatch(hex)
+        ? int.parse(hex.substring(1), radix: 16)
+        : throw BrandException(keys[key], 'not a #rrggbb color: "$hex"');
+
+    String file(String key, String path) {
+      // Checked by name, so a symlink placed in the folder on purpose works.
+      if (File(path).isAbsolute ||
+          path.split(RegExp(r'[/\\]')).contains('..')) {
+        throw BrandException(key, 'not in the brand folder: $path');
+      }
+      return File('$dir/$path').existsSync()
+          ? path
+          : throw BrandException(key, 'file not found: $dir/$path');
+    }
+
+    final colors = {
+      for (final key in _requiredColors) key: color(key, required(key)),
+    };
+    final navigation = optional(BrandKey.navigationBackground);
+    colors[BrandKey.navigationBackground] = navigation == null
+        ? colors[BrandKey.brand600]!
+        : color(BrandKey.navigationBackground, navigation);
+
+    final name = required(BrandKey.name);
+    final logoLight = file(
+      keys[BrandKey.logoLight],
+      required(BrandKey.logoLight),
+    );
+    final logoDark = optional(BrandKey.logoDark);
+
+    final fontsKey = keys[BrandKey.fonts];
+    final fonts = json[fontsKey] ?? const <Object?>[];
+    if (fonts is! List<Object?>) {
+      throw BrandException(fontsKey, 'not a list of file paths');
+    }
+
+    return Brand._(
+      id: required(BrandKey.id),
+      name: name,
+      shortName: optional(BrandKey.shortName) ?? name,
+      colors: Map.unmodifiable(colors),
+      logoLight: logoLight,
+      logoDark: logoDark == null
+          ? logoLight
+          : file(keys[BrandKey.logoDark], logoDark),
+      fonts: List.unmodifiable([
+        for (final (i, font) in fonts.indexed)
+          font is String && font.trim().isNotEmpty
+              ? file('$fontsKey[$i]', font.trim())
+              : throw BrandException('$fontsKey[$i]', 'not a file path'),
+      ]),
+    );
+  }
+
+  static final _hex = RegExp(r'^#[0-9a-fA-F]{6}$');
+
+  static const _requiredColors = [
+    BrandKey.brand50,
+    BrandKey.brand100,
+    BrandKey.brand200,
+    BrandKey.brand300,
+    BrandKey.brand400,
+    BrandKey.brand500,
+    BrandKey.brand600,
+    BrandKey.brand700,
+    BrandKey.accent,
+  ];
+
+  /// The brand's short identifier, such as `acme`.
+  final String id;
+
+  /// The app's display name.
+  final String name;
+
+  /// The name under the launcher icon.
+  final String shortName;
+
+  /// Every color as `0xRRGGBB`, keyed from [BrandKey.brand50] to
+  /// [BrandKey.navigationBackground].
+  final Map<BrandKey, int> colors;
+
+  /// The logo for light backgrounds, relative to the brand folder.
+  final String logoLight;
+
+  /// The logo for dark backgrounds, relative to the brand folder.
+  final String logoDark;
+
+  /// The font files, relative to the brand folder.
+  final List<String> fonts;
+}
