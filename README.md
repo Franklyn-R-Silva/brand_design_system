@@ -12,7 +12,8 @@
 becomes the app's colors, theme, logo and fonts, chosen at build time.**
 
 > **Work in progress.** This is the `0.1.0-dev` skeleton: the package is not
-> on pub.dev, and only the [generator](#try-the-generator-from-git) runs.
+> on pub.dev, and only the [generator](#try-the-generator-from-git) and the
+> [runtime helpers](#use-the-brand-in-the-app) run.
 > "What it will do" marks what runs today; the rest is where it is going.
 
 ## What it will do
@@ -36,7 +37,7 @@ brand is picked when you build:
 - **Generator** (runs today). A command-line tool writes a Dart class with the colors as
   `const Color` and the asset paths as `const String`, so `const` widgets stay
   `const`, and copies only the chosen brand's files into the app's assets.
-- **Runtime helpers.** A `ThemeExtension` with the brand colors, a light and a
+- **Runtime helpers** (run today). A `ThemeExtension` with the brand colors, a light and a
   dark theme built from them, and a logo widget that picks the variant for the
   current brightness.
 - **Catalog.** The [example app](example/) becomes a visual catalog of common
@@ -114,6 +115,53 @@ const Icon(Icons.star, color: AppBrand.accent)
 A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
 exist or a path that leaves the brand folder) fails with the key that is wrong
 and writes nothing.
+
+## Use the brand in the app
+
+Three optional helpers build on the generated `AppBrand`. An app can keep its
+own theme and use only the constants.
+
+```dart
+import 'package:brand_design_system/brand_design_system.dart';
+
+const brandColors = BrandColors(
+  brand50: AppBrand.brand50,
+  brand100: AppBrand.brand100,
+  brand200: AppBrand.brand200,
+  brand300: AppBrand.brand300,
+  brand400: AppBrand.brand400,
+  brand500: AppBrand.brand500,
+  brand600: AppBrand.brand600,
+  brand700: AppBrand.brand700,
+  accent: AppBrand.accent,
+  navigationBackground: AppBrand.navigationBackground,
+);
+
+MaterialApp(
+  theme: BrandTheme.light(brandColors),
+  darkTheme: BrandTheme.dark(brandColors),
+  home: const Scaffold(
+    body: Center(
+      child: BrandLogo(
+        light: AppBrand.logoLight,
+        dark: AppBrand.logoDark,
+        height: 48,
+        semanticLabel: 'Lumen Bakery',
+      ),
+    ),
+  ),
+);
+```
+
+- `BrandTheme` sets the primary color (`brand600` in light, `brand300` in
+  dark), its container (`brand100`, `brand700`) and the secondary color
+  (`accent`), with black or white text on each, whichever is easier to read.
+  Material derives the rest from `brand600`.
+- `BrandColors` is a `ThemeExtension`, so widgets read the whole scale with
+  `Theme.of(context).extension<BrandColors>()!.brand200`. Both themes carry it;
+  in your own theme, add it to `ThemeData(extensions: [brandColors])`.
+- `BrandLogo` follows the brightness of the current `Theme`. A path that ends in
+  `.svg` is drawn as SVG, any other as a raster image.
 
 ## Contributing
 

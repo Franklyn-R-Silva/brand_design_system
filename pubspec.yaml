@@ -21,6 +21,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Draws SVG logos. 2.2 is the last minor that runs on Flutter 3.32.
+  flutter_svg: ^2.2.0
 
 dev_dependencies:
   flutter_test:
