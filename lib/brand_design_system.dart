@@ -1,5 +1,11 @@
 /// Turns one brand JSON file into a Flutter app's colors, theme, logo and
 /// fonts, chosen at build time.
 ///
-/// Nothing is exported yet: this is the 0.1.0 development skeleton.
+/// The generator (`dart run brand_design_system:generate`) writes the brand as
+/// constants. The helpers here are optional: an app can keep its own theme and
+/// use only those constants.
 library;
+
+export 'src/brand_colors.dart';
+export 'src/brand_logo.dart';
+export 'src/brand_theme.dart';
