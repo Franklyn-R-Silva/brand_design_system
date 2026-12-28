@@ -193,6 +193,114 @@ void main() {
     );
   });
 
+  test('ignores the \$schema line', () {
+    final json = {r'$schema': 'https://example.com/s.json', ...minimal()};
+    expect(read(json).id, 'lumen');
+  });
+
+  group('brand_design_system.schema.json', () {
+    final schema =
+        jsonDecode(File('brand_design_system.schema.json').readAsStringSync())
+            as Map<String, Object?>;
+    final properties = (schema['properties']! as Map<String, Object?>)
+        .cast<String, Map<String, Object?>>();
+
+    // Only the JSON Schema keywords that the file uses.
+    bool matches(Map<String, Object?> rule, Object? value) {
+      expect(
+        rule.keys,
+        everyElement(
+          isIn(['type', 'pattern', 'items', 'default', 'description']),
+        ),
+      );
+      final type = switch (value) {
+        null => 'null',
+        String() => 'string',
+        List() => 'array',
+        _ => 'number',
+      };
+      final types = rule['type'];
+      if (types is List ? !types.contains(type) : types != type) return false;
+      final pattern = rule['pattern'] as String?;
+      if (value is String && pattern != null) {
+        return RegExp(pattern).hasMatch(value);
+      }
+      final items = rule['items'] as Map<String, Object?>?;
+      return value is! List ||
+          items == null ||
+          value.every((item) => matches(items, item));
+    }
+
+    bool readerAccepts(Map<String, Object?> json) {
+      try {
+        read(json);
+        return true;
+      } on BrandException {
+        return false;
+      }
+    }
+
+    test('describes every key and no other', () {
+      expect(properties.keys, {
+        r'$schema',
+        for (final key in BrandKey.values) key.name,
+      });
+      expect(schema['additionalProperties'], isFalse);
+      for (final MapEntry(:key, :value) in properties.entries) {
+        expect(value['description'], isNotEmpty, reason: key);
+      }
+    });
+
+    test('requires the keys that the reader requires', () {
+      expect(schema['required'], {
+        for (final key in BrandKey.values)
+          if (!readerAccepts(minimal()..remove(key.name))) key.name,
+      });
+    });
+
+    test('accepts the values that the reader accepts', () {
+      const texts = [
+        'text',
+        ' text ',
+        '#FFD600',
+        ' #ffd600 ',
+        '#FFF',
+        'FFD600',
+        '#FFD6001',
+        '#GGGGGG',
+        'icon.png',
+        ' ICON.PNG ',
+        'iconpng',
+        'icon.png.svg',
+      ];
+      // Each text is also a file, so only the rules on the value can fail.
+      for (final text in texts) {
+        File('${dir.path}/${text.trim()}').writeAsStringSync('');
+      }
+      final values = [
+        ...texts,
+        null,
+        '',
+        ' ',
+        1,
+        <Object?>[],
+        ['text'],
+        [' '],
+        [1],
+        [null],
+      ];
+      for (final key in BrandKey.values) {
+        for (final value in values) {
+          expect(
+            matches(properties[key.name]!, value),
+            readerAccepts({...minimal(), key.name: value}),
+            reason: '${key.name}: ${jsonEncode(value)}',
+          );
+        }
+      }
+    });
+  });
+
   test('load rejects a file that is not a JSON object', () {
     File('${dir.path}/brand.json').writeAsStringSync('[]');
     expect(() => Brand.load(dir.path), throwsFormatException);

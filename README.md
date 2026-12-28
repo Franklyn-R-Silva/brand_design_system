@@ -82,6 +82,7 @@ dart run flutter_native_splash:create
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/brand_design_system.schema.json",
   "id": "lumen",
   "name": "Lumen Bakery",
   "brand50": "#FFF4E5",
@@ -104,6 +105,16 @@ dart run flutter_native_splash:create
 `appIcon` is a square `.png`, as the icon and splash tools need.
 `shortName`, `navigationBackground`, `logoDark`, `webLoadingLogo` and `fonts`
 are optional; the logos default to `logoLight`.
+
+The `$schema` line is optional too: with it, VS Code and other editors complete
+the keys, describe each one on hover and underline mistakes, such as a bad color
+or an unknown key, as you type. It describes the default key names, and only the
+generator checks that the files exist.
+
+VS Code only downloads schemas from locations you trust. Use the quick fix
+**Configure Trusted Domains...** on the warning at the `$schema` line, or add
+`"https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/": true`
+to the `json.schemaDownload.trustedDomains` setting.
 
 The command:
 

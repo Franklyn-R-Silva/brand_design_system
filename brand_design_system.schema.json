@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/brand_design_system.schema.json",
+  "title": "brand.json",
+  "description": "One brand for brand_design_system, the design system for white-label Flutter apps. Reference: https://github.com/Franklyn-R-Silva/brand_design_system#readme",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "brand50",
+    "brand100",
+    "brand200",
+    "brand300",
+    "brand400",
+    "brand500",
+    "brand600",
+    "brand700",
+    "accent",
+    "logoLight",
+    "appIcon"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The URL of this schema, for the editor. The generator ignores it."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "A short identifier, such as `acme`."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The app's display name."
+    },
+    "shortName": {
+      "type": ["string", "null"],
+      "description": "The name under the launcher icon. Defaults to `name`."
+    },
+    "brand50": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "The lightest color of the brand scale, `#rrggbb`. Background of the light splash screen."
+    },
+    "brand100": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+    },
+    "brand200": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+    },
+    "brand300": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the dark theme."
+    },
+    "brand400": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+    },
+    "brand500": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+    },
+    "brand600": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the light theme."
+    },
+    "brand700": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "The darkest color of the brand scale, `#rrggbb`. Background of the dark splash screen."
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
+      "description": "The accent color, `#rrggbb`."
+    },
+    "navigationBackground": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6})?\\s*$",
+      "description": "The navigation background, `#rrggbb`. Defaults to `brand600`."
+    },
+    "logoLight": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The logo for light backgrounds, a file path relative to the brand folder."
+    },
+    "logoDark": {
+      "type": ["string", "null"],
+      "description": "The logo for dark backgrounds, a file path relative to the brand folder. Defaults to `logoLight`."
+    },
+    "appIcon": {
+      "type": "string",
+      "pattern": "\\.[pP][nN][gG]\\s*$",
+      "description": "The launcher and splash icon, a square `.png`, as a path relative to the brand folder."
+    },
+    "webLoadingLogo": {
+      "type": ["string", "null"],
+      "description": "The logo the web page shows while the app loads, a file path relative to the brand folder. Defaults to `logoLight`."
+    },
+    "fonts": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "default": [],
+      "description": "The font files, as paths relative to the brand folder. Defaults to none."
+    }
+  }
+}

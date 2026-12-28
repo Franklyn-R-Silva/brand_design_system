@@ -29,6 +29,9 @@ tool/
 # README it points to.
 llms.txt
 
+# Editors fetch the schema from GitHub, through the `$schema` URL in brand.json.
+brand_design_system.schema.json
+
 # Example: keep only the source (lib/, test/, pubspec, README); drop generated
 # platform runners and build output.
 example/.dart_tool/
