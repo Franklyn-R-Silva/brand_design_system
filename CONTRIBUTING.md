@@ -67,6 +67,9 @@ The banner is `tool/banner.html` and the diagram is
 its first lines. Both images are drawings, not screenshots of the package, so
 they only change when the idea they show changes.
 
+`screenshots/generate.gif` is a real run: when what the generator prints or
+writes changes, rebuild it with `python3 tool/build_media.py` (needs Pillow).
+
 ### Commit messages
 
 This project uses **Conventional Commits**: they keep the history readable and

@@ -12,9 +12,8 @@
 becomes the app's colors, theme, logo and fonts, chosen at build time.**
 
 > **Work in progress.** This is the `0.1.0-dev` skeleton: the package is not
-> on pub.dev, and only the [first part of the generator](#try-the-generator-from-git)
-> runs. "What it will do" describes where it is going, not what you can call
-> today.
+> on pub.dev, and only the [generator](#try-the-generator-from-git) runs.
+> "What it will do" marks what runs today; the rest is where it is going.
 
 ## What it will do
 
@@ -31,10 +30,10 @@ brand is picked when you build:
   />
 </p>
 
-- **Brand file.** Read and validate the JSON: colors in `#rrggbb`, every
+- **Brand file** (runs today). Read and validate the JSON: colors in `#rrggbb`, every
   referenced file present, required keys not empty, with defaults for the
   optional ones.
-- **Generator.** A command-line tool writes a Dart class with the colors as
+- **Generator** (runs today). A command-line tool writes a Dart class with the colors as
   `const Color` and the asset paths as `const String`, so `const` widgets stay
   `const`, and copies only the chosen brand's files into the app's assets.
 - **Runtime helpers.** A `ThemeExtension` with the brand colors, a light and a
@@ -45,15 +44,23 @@ brand is picked when you build:
 
 ## Try the generator (from Git)
 
-The first part of the generator already runs. From your app's root, with the
-package as a Git dependency and the two tools it configures as dev
-dependencies (`flutter pub add dev:flutter_launcher_icons dev:flutter_native_splash`):
+The generator already runs. From your app's root, with the package as a Git
+dependency and the two tools it configures as dev dependencies
+(`flutter pub add dev:flutter_launcher_icons dev:flutter_native_splash`):
 
 ```sh
-dart run brand_design_system:generate --brand brands/lumen
+dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart
 dart run flutter_launcher_icons
 dart run flutter_native_splash:create
 ```
+
+<p align="center">
+  <img
+    src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/generate.gif"
+    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors and asset paths."
+    width="860"
+  />
+</p>
 
 `brands/lumen/brand.json` names files relative to its folder:
 
@@ -93,11 +100,20 @@ The command:
   `web/` folder, for `web/index.html` to show while the app loads;
 - writes `flutter_launcher_icons.yaml` (icon, web favicon on `brand600`) and
   `flutter_native_splash.yaml` (the icon on `brand50`, and on `brand700` in
-  dark mode), which those two tools read on their own.
+  dark mode), which those two tools read on their own;
+- writes the `--out` file with one class, `AppBrand`: every color as a
+  `const Color`, and the paths of the logos, the icon and the fonts in
+  `assets/brand/` as `const String`s, so `const` widgets stay `const`. Every run
+  overwrites this `.dart` file, but the command refuses to replace one it did
+  not write:
+
+```dart
+const Icon(Icons.star, color: AppBrand.accent)
+```
 
 A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
 exist or a path that leaves the brand folder) fails with the key that is wrong
-and writes nothing. The Dart constants come next, in the same command.
+and writes nothing.
 
 ## Contributing
 

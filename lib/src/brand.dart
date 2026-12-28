@@ -157,9 +157,14 @@ class Brand {
           path.split(RegExp(r'[/\\]')).contains('..')) {
         throw BrandException(key, 'not in the brand folder: $path');
       }
-      return File('$dir/$path').existsSync()
-          ? path
-          : throw BrandException(key, 'file not found: $dir/$path');
+      if (!File('$dir/$path').existsSync()) {
+        throw BrandException(key, 'file not found: $dir/$path');
+      }
+      // Flutter matches asset keys as text: ./a//b.png must become a/b.png.
+      return (Platform.isWindows ? path.replaceAll(r'\', '/') : path)
+          .split('/')
+          .where((s) => s.isNotEmpty && s != '.')
+          .join('/');
     }
 
     final colors = {

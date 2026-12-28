@@ -146,6 +146,23 @@ void main() {
     }
   });
 
+  test('writes a file path the way Flutter writes an asset key', () {
+    File('${dir.path}/logos/light.png').createSync(recursive: true);
+    for (final path in [
+      './logos/light.png',
+      'logos//./light.png',
+      if (Platform.isWindows) r'logos\light.png',
+    ]) {
+      final brand = read({
+        ...minimal(),
+        'logoLight': path,
+        'fonts': [path],
+      });
+      expect(brand.logoLight, 'logos/light.png');
+      expect(brand.fonts, ['logos/light.png']);
+    }
+  });
+
   test('a read brand cannot be changed', () {
     final brand = read(minimal());
     expect(() => brand.colors[BrandKey.accent] = 0, throwsUnsupportedError);
