@@ -9,7 +9,13 @@ void main() {
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('brand_test_');
-    for (final f in ['logo.svg', 'logo_dark.svg', 'Sans-Regular.ttf']) {
+    for (final f in [
+      'logo.svg',
+      'logo_dark.svg',
+      'icon.png',
+      'loading.svg',
+      'Sans-Regular.ttf',
+    ]) {
       File('${dir.path}/$f').writeAsStringSync('');
     }
   });
@@ -30,6 +36,7 @@ void main() {
     'brand700': '#388E3C',
     'accent': '#FFD600',
     'logoLight': 'logo.svg',
+    'appIcon': 'icon.png',
   };
 
   Brand read(Map<String, Object?> json) => Brand.fromJson(json, dir: dir.path);
@@ -43,6 +50,7 @@ void main() {
       'shortName': 'Lumen',
       'navigationBackground': '#1A237E',
       'logoDark': 'logo_dark.svg',
+      'webLoadingLogo': 'loading.svg',
       'fonts': ['Sans-Regular.ttf'],
     });
 
@@ -56,6 +64,8 @@ void main() {
     expect(brand.colors, hasLength(10));
     expect(brand.logoLight, 'logo.svg');
     expect(brand.logoDark, 'logo_dark.svg');
+    expect(brand.appIcon, 'icon.png');
+    expect(brand.webLoadingLogo, 'loading.svg');
     expect(brand.fonts, ['Sans-Regular.ttf']);
   });
 
@@ -65,6 +75,7 @@ void main() {
     expect(brand.shortName, 'Lumen Market');
     expect(brand.colors[BrandKey.navigationBackground], 0x43A047);
     expect(brand.logoDark, 'logo.svg');
+    expect(brand.webLoadingLogo, 'logo.svg');
     expect(brand.fonts, isEmpty);
   });
 
@@ -73,6 +84,7 @@ void main() {
     expect(() => read({...minimal(), 'name': '  '}), failsOn('name'));
     expect(() => read({...minimal(), 'brand300': ''}), failsOn('brand300'));
     expect(() => read(minimal()..remove('logoLight')), failsOn('logoLight'));
+    expect(() => read(minimal()..remove('appIcon')), failsOn('appIcon'));
   });
 
   test('rejects a value of the wrong type', () {
@@ -84,6 +96,13 @@ void main() {
         'fonts': [1],
       }),
       failsOn('fonts[0]'),
+    );
+  });
+
+  test('rejects an app icon that is not a .png', () {
+    expect(
+      () => read({...minimal(), 'appIcon': 'logo.svg'}),
+      failsOn('appIcon'),
     );
   });
 
@@ -106,6 +125,9 @@ void main() {
       () => read({...minimal(), 'logoDark': 'missing.svg'}),
       failsOn('logoDark'),
     );
+    for (final key in ['appIcon', 'webLoadingLogo']) {
+      expect(() => read({...minimal(), key: 'missing.png'}), failsOn(key));
+    }
     expect(
       () => read({
         ...minimal(),
