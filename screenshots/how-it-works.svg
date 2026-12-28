@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1040" height="690" viewBox="0 0 1040 690">
   <!-- Exported to how-it-works.png (2x) with: rsvg-convert -z 2 -o screenshots/how-it-works.png screenshots/how-it-works.svg
        Needs the Red Hat Display, Text and Mono fonts installed. The brands are fictional. -->
-  <title>How it will work: the generator reads the chosen brand folder at build time, writes its colors and asset paths as Dart constants, copies only that brand's files into the app's assets, and the app builds its themes and logo from them</title>
+  <title>How it works: the generator reads the chosen brand folder at build time, writes its colors and asset paths as Dart constants, copies only that brand's files into the app's assets, and the app builds its themes and logo from them</title>
   <defs>
     <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1.2" fill="#1A2743"/>

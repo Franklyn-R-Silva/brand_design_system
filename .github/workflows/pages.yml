@@ -1,0 +1,67 @@
+# The example app, a Widgetbook catalog, built for the web and served on GitHub
+# Pages as the live demo the README links to. A PR only builds it, which catches
+# a catalog the change broke; a push to main also deploys it.
+# Needs Settings > Pages > Source set to "GitHub Actions".
+name: pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Only the deploy job writes, and it asks for exactly that below.
+permissions:
+  contents: read
+
+# A newer PR push supersedes a build in progress. On main nothing is cancelled:
+# a deploy cut off halfway is worse than one that finishes and is replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      # The platform runners are not checked in.
+      - name: Create web/
+        working-directory: example
+        run: flutter create --platforms=web .
+
+      # Pages serves the site under /brand_design_system/, not the domain root;
+      # without the base href every asset 404s.
+      - name: Build the catalog for the web
+        working-directory: example
+        run: flutter build web --release --base-href /brand_design_system/
+
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: example/build/web
+
+  deploy:
+    name: deploy catalog
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish the site
+      id-token: write # prove to Pages the artifact came from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

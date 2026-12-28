@@ -12,11 +12,11 @@
 becomes the app's colors, theme, logo and fonts, chosen at build time.**
 
 > **Work in progress.** This is the `0.1.0-dev` skeleton: the package is not
-> on pub.dev, and only the [generator](#try-the-generator-from-git) and the
-> [runtime helpers](#use-the-brand-in-the-app) run.
-> "What it will do" marks what runs today; the rest is where it is going.
+> on pub.dev. The [generator](#try-the-generator-from-git), the
+> [runtime helpers](#use-the-brand-in-the-app) and the [catalog](#see-the-catalog)
+> run today, from Git.
 
-## What it will do
+## What it does
 
 You ship the same app to several companies, and each wants its own colors,
 logo and font. Instead of editing screens per company, each brand lives in a
@@ -26,22 +26,37 @@ brand is picked when you build:
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/how-it-works.png"
-    alt="The planned flow. Brand folders: brand_a and brand_b, each with a brand.json, logos and fonts; brand_a is picked for this build. The generator runs at build time and checks the chosen brand.json: colors in #rrggbb, referenced files present, required keys set. It writes Dart constants, such as the primary color as a const Color and the logo path as a const String, and copies only brand_a's logos and fonts into the app's assets; brand_b never reaches the app. The app gets light and dark themes from the brand colors, the colors as a ThemeExtension, and the logo variant for the current brightness."
+    alt="The flow. Brand folders: brand_a and brand_b, each with a brand.json, logos and fonts; brand_a is picked for this build. The generator runs at build time and checks the chosen brand.json: colors in #rrggbb, referenced files present, required keys set. It writes Dart constants, such as the primary color as a const Color and the logo path as a const String, and copies only brand_a's logos and fonts into the app's assets; brand_b never reaches the app. The app gets light and dark themes from the brand colors, the colors as a ThemeExtension, and the logo variant for the current brightness."
     width="860"
   />
 </p>
 
-- **Brand file** (runs today). Read and validate the JSON: colors in `#rrggbb`, every
+- **Brand file.** Read and validate the JSON: colors in `#rrggbb`, every
   referenced file present, required keys not empty, with defaults for the
   optional ones.
-- **Generator** (runs today). A command-line tool writes a Dart class with the colors as
+- **Generator.** A command-line tool writes a Dart class with the colors as
   `const Color` and the asset paths as `const String`, so `const` widgets stay
   `const`, and copies only the chosen brand's files into the app's assets.
-- **Runtime helpers** (run today). A `ThemeExtension` with the brand colors, a light and a
+- **Runtime helpers.** A `ThemeExtension` with the brand colors, a light and a
   dark theme built from them, and a logo widget that picks the variant for the
   current brightness.
-- **Catalog.** The [example app](example/) becomes a visual catalog of common
-  components under fictional brands, with brand and brightness switches.
+- **Catalog.** The [example app](example/) shows common components under two
+  fictional brands, with brand and brightness switches.
+
+## See the catalog
+
+**[Open the live demo](https://franklyn-r-silva.github.io/brand_design_system/)**
+and pick the brand and the brightness in the **Addons** tab. It is the
+[example app](example/), a [Widgetbook](https://pub.dev/packages/widgetbook)
+catalog built for the web.
+
+<p align="center">
+  <img
+    src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/catalog.gif"
+    alt="The catalog shows a product card with the logo and colors of Lumen Bakery, in orange. The Addons tab switches it to dark, then to the brand Quillmoor Books: the card turns green and shows the other logo. Back in light, the navigation bar goes from green to Lumen Bakery's brown."
+    width="860"
+  />
+</p>
 
 ## Try the generator (from Git)
 

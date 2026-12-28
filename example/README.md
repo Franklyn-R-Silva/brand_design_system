@@ -1,19 +1,30 @@
 # brand_design_system example
 
-A small Flutter app that depends on
-[`brand_design_system`](../) by path.
-For now it only shows a placeholder; it becomes the brand catalog as the
-package grows.
+A [Widgetbook](https://pub.dev/packages/widgetbook) catalog that shows the
+logo, the colors, buttons, fields, a card and the navigation bar under two
+fictional brands, Lumen Bakery and Quillmoor Books.
+[Open it in your browser](https://franklyn-r-silva.github.io/brand_design_system/),
+or run it from here.
+
+In the **Addons** tab, pick the brand and the brightness: every use case is
+redrawn with that brand's `BrandTheme`, `BrandColors` and `BrandLogo`.
+
+- [`lib/brands.dart`](lib/brands.dart): the brands. An app ships one brand and
+  gets these values from the generated `AppBrand`; the catalog compares
+  several, so it lists them by hand.
+- [`lib/brand_addon.dart`](lib/brand_addon.dart): the addon that switches them.
+- [`lib/use_cases.dart`](lib/use_cases.dart): the components.
 
 ## Run it
 
 From this `example/` directory:
 
 ```bash
-# Generate the platform runners once (they are not checked in):
-flutter create --platforms=web,android .
-rm -f test/widget_test.dart  # the template test targets MyApp, which this app does not have
+# Generate the platform runner once (it is not checked in):
+flutter create --platforms=web .
 
 flutter pub get
 flutter run -d chrome
 ```
+
+`flutter test` renders every use case under each brand, in light and dark.
