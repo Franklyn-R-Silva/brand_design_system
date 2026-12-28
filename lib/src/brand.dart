@@ -51,6 +51,15 @@ enum BrandKey {
   /// [logoLight].
   logoDark,
 
+  /// The launcher and splash icon, a square `.png` relative to the brand
+  /// folder, as `flutter_launcher_icons` and `flutter_native_splash` need.
+  /// Required.
+  appIcon,
+
+  /// The logo the web page shows while the app loads, relative to the brand
+  /// folder. Defaults to [logoLight].
+  webLoadingLogo,
+
   /// The font files, relative to the brand folder. Defaults to none.
   fonts,
 }
@@ -99,6 +108,8 @@ class Brand {
     required this.colors,
     required this.logoLight,
     required this.logoDark,
+    required this.appIcon,
+    required this.webLoadingLogo,
     required this.fonts,
   });
 
@@ -165,6 +176,11 @@ class Brand {
       required(BrandKey.logoLight),
     );
     final logoDark = optional(BrandKey.logoDark);
+    final webLoadingLogo = optional(BrandKey.webLoadingLogo);
+    final appIcon = required(BrandKey.appIcon);
+    if (!appIcon.toLowerCase().endsWith('.png')) {
+      throw BrandException(keys[BrandKey.appIcon], 'not a .png: $appIcon');
+    }
 
     final fontsKey = keys[BrandKey.fonts];
     final fonts = json[fontsKey] ?? const <Object?>[];
@@ -181,6 +197,10 @@ class Brand {
       logoDark: logoDark == null
           ? logoLight
           : file(keys[BrandKey.logoDark], logoDark),
+      appIcon: file(keys[BrandKey.appIcon], appIcon),
+      webLoadingLogo: webLoadingLogo == null
+          ? logoLight
+          : file(keys[BrandKey.webLoadingLogo], webLoadingLogo),
       fonts: List.unmodifiable([
         for (final (i, font) in fonts.indexed)
           font is String && font.trim().isNotEmpty
@@ -222,6 +242,13 @@ class Brand {
 
   /// The logo for dark backgrounds, relative to the brand folder.
   final String logoDark;
+
+  /// The launcher and splash icon, a `.png` relative to the brand folder.
+  final String appIcon;
+
+  /// The logo the web page shows while the app loads, relative to the brand
+  /// folder.
+  final String webLoadingLogo;
 
   /// The font files, relative to the brand folder.
   final List<String> fonts;

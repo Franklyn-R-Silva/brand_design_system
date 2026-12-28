@@ -11,9 +11,10 @@
 **A brand design system for white-label Flutter apps: one brand JSON file
 becomes the app's colors, theme, logo and fonts, chosen at build time.**
 
-> **Work in progress.** This is the `0.1.0-dev` skeleton: the package has no
-> API yet and is not on pub.dev. The sections below describe where it is
-> going, not what you can call today.
+> **Work in progress.** This is the `0.1.0-dev` skeleton: the package is not
+> on pub.dev, and only the [first part of the generator](#try-the-generator-from-git)
+> runs. "What it will do" describes where it is going, not what you can call
+> today.
 
 ## What it will do
 
@@ -41,6 +42,62 @@ brand is picked when you build:
   current brightness.
 - **Catalog.** The [example app](example/) becomes a visual catalog of common
   components under fictional brands, with brand and brightness switches.
+
+## Try the generator (from Git)
+
+The first part of the generator already runs. From your app's root, with the
+package as a Git dependency and the two tools it configures as dev
+dependencies (`flutter pub add dev:flutter_launcher_icons dev:flutter_native_splash`):
+
+```sh
+dart run brand_design_system:generate --brand brands/lumen
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
+
+`brands/lumen/brand.json` names files relative to its folder:
+
+```json
+{
+  "id": "lumen",
+  "name": "Lumen Bakery",
+  "brand50": "#FFF4E5",
+  "brand100": "#FFE0B2",
+  "brand200": "#FFCC80",
+  "brand300": "#FFB74D",
+  "brand400": "#FFA726",
+  "brand500": "#FB8C00",
+  "brand600": "#C25E00",
+  "brand700": "#8A3F00",
+  "accent": "#00897B",
+  "logoLight": "logos/light.png",
+  "logoDark": "logos/dark.png",
+  "appIcon": "icon.png",
+  "webLoadingLogo": "loading.svg",
+  "fonts": ["fonts/Lumen-Regular.ttf"]
+}
+```
+
+`appIcon` is a square `.png`, as the icon and splash tools need.
+`shortName`, `navigationBackground`, `logoDark`, `webLoadingLogo` and `fonts`
+are optional; the logos default to `logoLight`.
+
+The command:
+
+- empties `assets/brand/` and copies into it only this brand's logos, icon and
+  fonts, keeping their paths, so the other brands never reach the binary.
+  Declare those folders under `flutter: assets:` (and the fonts under
+  `fonts:`) in `pubspec.yaml`. The brand folder and its files must be outside
+  `assets/brand/`, or the command refuses to run;
+- copies the web loading logo to `web/loading_logo.<ext>`, if the app has a
+  `web/` folder, for `web/index.html` to show while the app loads;
+- writes `flutter_launcher_icons.yaml` (icon, web favicon on `brand600`) and
+  `flutter_native_splash.yaml` (the icon on `brand50`, and on `brand700` in
+  dark mode), which those two tools read on their own.
+
+A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
+exist or a path that leaves the brand folder) fails with the key that is wrong
+and writes nothing. The Dart constants come next, in the same command.
 
 ## Contributing
 
