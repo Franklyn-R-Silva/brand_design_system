@@ -73,7 +73,7 @@ dart run flutter_native_splash:create
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/generate.gif"
-    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors and asset paths."
+    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors, the text color for each and the asset paths."
     width="860"
   />
 </p>
@@ -104,7 +104,8 @@ dart run flutter_native_splash:create
 
 `appIcon` is a square `.png`, as the icon and splash tools need.
 `shortName`, `navigationBackground`, `logoDark`, `webLoadingLogo` and `fonts`
-are optional; the logos default to `logoLight`.
+are optional; `navigationBackground` defaults to `brand600` and the logos to
+`logoLight`.
 
 The `$schema` line is optional too: with it, VS Code and other editors complete
 the keys, describe each one on hover and underline mistakes, such as a bad color
@@ -129,14 +130,34 @@ The command:
   `flutter_native_splash.yaml` (the icon on `brand50`, and on `brand700` in
   dark mode), which those two tools read on their own;
 - writes the `--out` file with one class, `AppBrand`: every color as a
-  `const Color`, and the paths of the logos, the icon and the fonts in
-  `assets/brand/` as `const String`s, so `const` widgets stay `const`. Every run
-  overwrites this `.dart` file, but the command refuses to replace one it did
-  not write:
+  `const Color`, the text color that reads on each (`onBrand50` to `onBrand700`,
+  `onAccent` and `onNavigationBackground`, black or white), and the paths of the
+  logos, the icon and the fonts in `assets/brand/` as `const String`s, so
+  `const` widgets stay `const`. Every run overwrites this `.dart` file, but the
+  command refuses to replace one it did not write:
 
 ```dart
-const Icon(Icons.star, color: AppBrand.accent)
+const ColoredBox(
+  color: AppBrand.accent,
+  child: Text('New', style: TextStyle(color: AppBrand.onAccent)),
+)
 ```
+
+The command also checks white text on the colors an app fills behind text:
+`brand600`, `brand700`, `accent` and `navigationBackground`. Each one below WCAG
+AA (a contrast of 4.5:1) gets a warning, and the files are still written:
+
+```
+Warning: accent (#00897B): white text has a contrast of 4.31:1, below WCAG AA (4.5:1). Use black text.
+```
+
+Without a `navigationBackground` in the file, a light `brand600` gets both
+warnings. `brand50` to `brand500` are not checked: the light end of a scale is
+not meant to carry white text.
+
+Add `--fail-on-contrast`, in CI for example, to exit with code 1 and write
+nothing instead. The brand then passes only when white text is readable on all
+four colors, so leave the flag out if the app uses the black `on` colors.
 
 A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
 exist or a path that leaves the brand folder) fails with the key that is wrong

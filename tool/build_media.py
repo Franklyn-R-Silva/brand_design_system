@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 import tempfile
+import textwrap
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -21,7 +22,7 @@ GENERATE = (
     "dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart"
 )
 FONT = ImageFont.truetype("DejaVuSansMono.ttf", 18)
-LINE, PAD, SIZE = 27, 24, (1000, 750)
+LINE, PAD, SIZE = 27, 24, (1000, 1050)
 BACKGROUND, TEXT, PROMPT, ERROR = "#0A0F1E", "#CBD5E1", "#2DD4BF", "#F87171"
 
 
@@ -61,9 +62,9 @@ def record(app: Path) -> list[tuple[str, str, bool]]:
 def wrap(text: str, color: str) -> list[tuple[str, str]]:
     width = int((SIZE[0] - 2 * PAD) / FONT.getlength("m"))
     return [
-        (line[i : i + width], color)
+        (part, color)
         for line in text.splitlines()
-        for i in range(0, max(len(line), 1), width)
+        for part in textwrap.wrap(line, width) or [""]
     ]
 
 
@@ -90,7 +91,7 @@ def main() -> None:
 
     # One palette, from the last two results, so colors do not shift.
     palette = Image.new("RGB", (SIZE[0], SIZE[1] * 2))
-    for i, frame in enumerate((frames[-1], draw(wrap("error", ERROR) + screen[:9]))):
+    for i, frame in enumerate((frames[-1], draw(wrap("error " * 40, ERROR) + screen[:9]))):
         palette.paste(frame, (0, i * SIZE[1]))
     palette = palette.quantize(colors=32)
     frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]

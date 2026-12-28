@@ -1,5 +1,5 @@
-// `dart run brand_design_system:generate --brand <folder> --out <file>`, from
-// the app's root.
+// `dart run brand_design_system:generate --brand <folder> --out <file>
+// [--fail-on-contrast]`, from the app's root.
 import 'dart:io';
 
 import 'package:brand_design_system/src/brand.dart';
@@ -7,18 +7,24 @@ import 'package:brand_design_system/src/brand_assets.dart';
 import 'package:brand_design_system/src/brand_constants.dart';
 
 void main(List<String> args) {
+  final rest = [...args];
   String? option(String name) {
-    final i = args.indexOf(name);
-    return i < 0 || i + 1 >= args.length ? null : args[i + 1];
+    final i = rest.indexOf(name);
+    if (i < 0) return null;
+    rest.removeAt(i);
+    return i < rest.length ? rest.removeAt(i) : null;
   }
 
   final dir = option('--brand');
   final out = option('--out');
+  final failOnContrast = rest.remove('--fail-on-contrast');
+  // A mistyped --fail-on-contrast must not pass as a run without it.
+  if (rest.isNotEmpty) stderr.writeln('Unknown argument: ${rest.first}');
   // Only a .dart file, so a mistyped --out can't overwrite a brand file.
-  if (dir == null || out == null || !out.endsWith('.dart')) {
+  if (rest.isNotEmpty || dir == null || out == null || !out.endsWith('.dart')) {
     stderr.writeln(
       'Usage: dart run brand_design_system:generate '
-      '--brand <folder> --out <file.dart>',
+      '--brand <folder> --out <file.dart> [--fail-on-contrast]',
     );
     exitCode = 64;
     return;
@@ -26,6 +32,16 @@ void main(List<String> args) {
   try {
     // Brand.load validates everything before a single file is written.
     final brand = Brand.load(dir);
+    final warnings = contrastWarnings(brand);
+    warnings.forEach(stderr.writeln);
+    if (warnings.isNotEmpty && failOnContrast) {
+      stderr.writeln(
+        'Brand $dir: nothing written (--fail-on-contrast). Darken these '
+        'colors, or drop the flag and use black text on them.',
+      );
+      exitCode = 1;
+      return;
+    }
     final file = File(out);
     if (file.existsSync()) {
       final old = file.readAsStringSync();
