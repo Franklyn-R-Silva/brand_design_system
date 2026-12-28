@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: 💬 Ask a question
+    url: https://github.com/Franklyn-R-Silva/brand_design_system/discussions/categories/q-a
+    about: How do I…? Is this a bug? Does it fit my white-label setup? Ask here.
+  - name: 🙌 Show how you use it
+    url: https://github.com/Franklyn-R-Silva/brand_design_system/discussions/categories/show-and-tell
+    about: A screenshot of your brands, your theme or your setup. It helps the next person.
   - name: 📚 Documentation
     url: https://github.com/Franklyn-R-Silva/brand_design_system#readme
     about: The README.

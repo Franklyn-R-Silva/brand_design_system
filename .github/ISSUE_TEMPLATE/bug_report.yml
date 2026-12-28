@@ -10,6 +10,7 @@ body:
       value: |
         Thanks for reporting! Only the first box and the checkbox at the end are required — a short report
         is better than none, and follow-up questions are fine.
+        Not sure it is a bug? Ask in [Discussions](https://github.com/Franklyn-R-Silva/brand_design_system/discussions/categories/q-a).
         For a security problem, do not open an issue: [report it privately](https://github.com/Franklyn-R-Silva/brand_design_system/security/advisories/new).
   - type: textarea
     id: what-happened

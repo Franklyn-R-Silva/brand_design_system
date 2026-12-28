@@ -44,8 +44,9 @@ brand is picked when you build:
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as
-[SECURITY.md](SECURITY.md) describes.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Questions go to
+[Discussions](https://github.com/Franklyn-R-Silva/brand_design_system/discussions/categories/q-a).
+Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 

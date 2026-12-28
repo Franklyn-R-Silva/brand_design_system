@@ -7,6 +7,8 @@ two-line issue is enough to start.
 - **Something broke, or you want a feature?**
   [Open an issue](https://github.com/Franklyn-R-Silva/brand_design_system/issues/new/choose).
   Only "what happened" and one checkbox are required.
+- **A question, or not sure it is a bug?** Ask in
+  [Discussions](https://github.com/Franklyn-R-Silva/brand_design_system/discussions/categories/q-a).
 - **A small fix you'll make yourself?** No issue needed: open the pull request
   directly and describe the problem in it.
 - **A new feature or a change to the public API?** Open an issue first, so we
