@@ -99,6 +99,30 @@ jobs:
         working-directory: example
         run: flutter test
 
+  pana:
+    name: pana
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      # pub.dev scores every upload with pana, and a lost point is only seen
+      # after the version is published for good. Unpinned on purpose: pub.dev
+      # always scores with the latest pana. Threshold 0 fails on any point below
+      # the maximum. A `screenshots:` entry in pubspec.yaml would also need the
+      # `webp` apt package here.
+      - name: Score the package as pub.dev will
+        run: |
+          dart pub global activate pana
+          dart pub global run pana --exit-code-threshold 0
+
   min-flutter:
     name: min Flutter (3.32.0)
     runs-on: ubuntu-latest

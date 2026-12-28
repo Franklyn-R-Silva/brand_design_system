@@ -15,9 +15,9 @@
 ## How I checked it
 
 <!-- A test you added, the example app on a platform, or "only CI". CI runs
-     format, analyze and the publish dry-run on every PR, so you don't have to
-     tick boxes. If a check goes red and you're not sure why, say so — help is
-     part of the review. -->
+     format, analyze, the tests, pana and the publish dry-run on every PR, so
+     you don't have to tick boxes. If a check goes red and you're not sure why,
+     say so — help is part of the review. -->
 
 Manually verified on: <!-- device or browser, OS and Flutter version; or "not run by hand" -->
 
