@@ -57,6 +57,7 @@ flutter test                   # CI also holds lib/ to a line-coverage floor
   (`public_member_api_docs` is on, and pub.dev scores dartdoc coverage).
 - No real company's name, logo or colors in the repository: examples and tests
   use fictional brands.
+- A new feature or a bug fix comes with a test that fails without it.
 - Match the existing style; `analysis_options.yaml` is the source of truth.
 - A change to the public API also updates `llms.txt` in the same PR: AI
   assistants read it to learn and recommend the package.
