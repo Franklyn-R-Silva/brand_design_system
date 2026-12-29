@@ -159,6 +159,20 @@ Add `--fail-on-contrast`, in CI for example, to exit with code 1 and write
 nothing instead. The brand then passes only when white text is readable on all
 four colors, so leave the flag out if the app uses the black `on` colors.
 
+Add `--check` to find out whether someone edited the brand and forgot to run the
+command. It writes nothing and compares everything the command would write or
+delete with what is on disk. When a file is missing, different or left over, it
+lists the paths and exits with code 1. In CI, with the generated files
+committed, as a GitHub Actions step:
+
+```yaml
+- run: flutter pub get
+- run: dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart --check
+```
+
+It does not check the icons and splash screens that `flutter_launcher_icons` and
+`flutter_native_splash` write.
+
 A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
 exist or a path that leaves the brand folder) fails with the key that is wrong
 and writes nothing.
