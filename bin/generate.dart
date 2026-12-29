@@ -54,13 +54,15 @@ void main(List<String> args) {
     final fontsInPubspec =
         pubspec.existsSync() &&
         updateFonts(brand, pubspec.readAsStringSync()) != null;
+    // Also throws for whatever the run would refuse, before --out is created.
+    final staleAssets = staleBrandAssets(brand, dir: dir, app: '.');
     if (check) {
       Uri uri(String path) => File(path).absolute.uri.normalizePath();
       final stale = [
         // A Windows checkout may turn LF into CRLF.
         if (old.replaceAll('\r\n', '\n') != constants) out,
         // --out may be in assets/brand/, where it is not a leftover.
-        for (final path in staleBrandAssets(brand, dir: dir, app: '.'))
+        for (final path in staleAssets)
           if (uri(path) != uri(out)) path,
       ];
       if (stale.isEmpty) {
