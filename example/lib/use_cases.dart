@@ -88,6 +88,10 @@ Widget _colors(BuildContext context) {
         ('brand700', colors.brand700),
         ('accent', colors.accent),
         ('navigationBackground', colors.navigationBackground),
+        ('navigationActive', colors.navigationActive),
+        ('navigationHover', colors.navigationHover),
+        ('splashBackground', colors.splashBackground),
+        ('splashBackgroundDark', colors.splashBackgroundDark),
       ])
         ListTile(
           dense: true,

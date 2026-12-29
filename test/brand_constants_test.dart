@@ -18,6 +18,8 @@ void main() {
     String brand600 = '#c25e00',
     String brand700 = '#8A3F00',
     String navigationBackground = '#00004D',
+    String navigationActive = '#1A1A80',
+    String navigationHover = '#0D0D66',
     bool fonts = true,
     String? tokens,
   }) {
@@ -35,6 +37,10 @@ void main() {
         'brand700': brand700,
         'accent': accent,
         'navigationBackground': navigationBackground,
+        'navigationActive': navigationActive,
+        'navigationHover': navigationHover,
+        'splashBackground': '#FFFFFF',
+        'splashBackgroundDark': '#1A120B',
         'logoLight': r'logos/light $1.png',
         'logoDark': 'logos/dark.png',
         'appIcon': 'icon.png',
@@ -146,6 +152,23 @@ void main() {
         startsWith('Warning: brand700 '),
         startsWith('Warning: accent '),
         startsWith('Warning: navigationBackground '),
+      ]);
+    });
+
+    test('checks an item of the navigation that has its own color', () {
+      writeBrand(
+        navigationBackground: '#FFFFFF',
+        navigationActive: '#FFFFFF',
+        navigationHover: '#FFB74D',
+      );
+
+      runGenerate();
+
+      expect(err.lines, [
+        startsWith('Warning: brand600 '),
+        startsWith('Warning: accent '),
+        startsWith('Warning: navigationBackground '),
+        startsWith('Warning: navigationHover '),
       ]);
     });
 

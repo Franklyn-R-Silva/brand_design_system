@@ -211,12 +211,12 @@ flutter_launcher_icons:
 $_yamlHeader or a script
 # that calls it; edits are overwritten.
 flutter_native_splash:
-  color: ${color(BrandKey.brand50)}
+  color: ${color(BrandKey.splashBackground)}
   image: ${asset(brand.appIcon)}
-  color_dark: ${color(BrandKey.brand700)}
+  color_dark: ${color(BrandKey.splashBackgroundDark)}
   android_12:
-    color: ${color(BrandKey.brand50)}
-    color_dark: ${color(BrandKey.brand700)}
+    color: ${color(BrandKey.splashBackground)}
+    color_dark: ${color(BrandKey.splashBackgroundDark)}
 ''');
   for (final name in [
     'flutter_launcher_icons.yaml',

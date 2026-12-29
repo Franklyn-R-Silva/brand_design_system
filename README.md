@@ -131,6 +131,8 @@ These keys are optional:
 | `shortName`, `company` | The name under the icon and the company's name | `name` |
 | `brand200`, `brand300`, `brand400` | The middle of the scale | An even step between the closest colors that are set |
 | `navigationBackground` | The navigation background | `brand600` |
+| `navigationActive`, `navigationHover` | The background of the active and of the hovered navigation item | `navigationBackground`, so the item does not stand out |
+| `splashBackground`, `splashBackgroundDark` | The splash background, in light and in dark mode | `brand50` and `brand700` |
 | `logoDark` | The logo for dark backgrounds | `logoLight` |
 | `logoHorizontalDark` | The horizontal logo for dark backgrounds, such as a menu's header | `logoDark` |
 | `logoDocument` | The logo for documents, such as a PDF: a `.png` or `.jpg` | `logoLight` if it is one of these, or no logo |
@@ -242,14 +244,15 @@ The command:
 - copies the web loading logo to `web/loading_logo.<ext>`, if the app has a
   `web/` folder, for `web/index.html` to show while the app loads;
 - writes `flutter_launcher_icons.yaml` (icon, web favicon on `brand600`) and
-  `flutter_native_splash.yaml` (the icon on `brand50`, and on `brand700` in
-  dark mode), which those two tools read on their own. The Android and iOS
-  icons are on only if the app has an `android/` or `ios/` folder. If the app
-  already has its own version of one of these files, the command refuses to run;
+  `flutter_native_splash.yaml` (the icon on `splashBackground`, and on
+  `splashBackgroundDark` in dark mode), which those two tools read on their own.
+  The Android and iOS icons are on only if the app has an `android/` or `ios/`
+  folder. If the app already has its own version of one of these files, the
+  command refuses to run;
 - writes the `--out` file with one class, `AppBrand`: every color as a
-  `const Color`, the text color that reads on each (`onBrand50` to `onBrand700`,
-  `onAccent` and `onNavigationBackground`, black or white), every step of the
-  three scales as a `const double` (`spacingSmall`, `radiusMedium`,
+  `const Color`, the text color that reads on each, black or white (`onBrand50`,
+  `onAccent`, `onNavigationActive` and so on), every step of the three scales as
+  a `const double` (`spacingSmall`, `radiusMedium`,
   `elevationLevel1`), the paths of the logos, the icon and the fonts in
   `assets/brand/` as `const String`s, and the name and upright weights of the
   two font families, so `const` widgets stay `const`. Every run overwrites this
@@ -265,20 +268,22 @@ const ColoredBox(
 ### Check the contrast
 
 The command also checks white text on the colors an app fills behind text:
-`brand600`, `brand700`, `accent` and `navigationBackground`. Each one below WCAG
-AA (a contrast of 4.5:1) gets a warning, and the files are still written:
+`brand600`, `brand700`, `accent`, `navigationBackground`, `navigationActive` and
+`navigationHover`. Each one below WCAG AA (a contrast of 4.5:1) gets a warning,
+and the files are still written:
 
 ```
 Warning: accent (#00897B): white text has a contrast of 4.31:1, below WCAG AA (4.5:1). Use black text.
 ```
 
 Without a `navigationBackground` in the file, a light `brand600` gets both
-warnings. `brand50` to `brand500` are not checked: the light end of a scale is
-not meant to carry white text.
+warnings. `navigationActive` and `navigationHover` get their own only when they
+differ from `navigationBackground`. `brand50` to `brand500` are not checked: the
+light end of a scale is not meant to carry white text.
 
 Add `--fail-on-contrast`, in CI for example, to exit with code 1 and write
-nothing instead. The brand then passes only when white text is readable on all
-four colors, so leave the flag out if the app uses the black `on` colors.
+nothing instead. The brand then passes only when white text is readable on all of
+these colors, so leave the flag out if the app uses the black `on` colors.
 
 ### Check the generated files in CI
 
@@ -325,8 +330,8 @@ instead of copying their values:
 }
 ```
 
-Each of the ten colors, from `brand50` to `navigationBackground`, takes either
-form. A token's `$value` can be:
+Each of the fourteen colors, from `brand50` to `splashBackgroundDark`, takes
+either form. A token's `$value` can be:
 
 - a `#rrggbb` string;
 - an alias to another token, such as `"{palette.orange}"`;
@@ -394,6 +399,10 @@ const brandColors = BrandColors(
   brand700: AppBrand.brand700,
   accent: AppBrand.accent,
   navigationBackground: AppBrand.navigationBackground,
+  navigationActive: AppBrand.navigationActive,
+  navigationHover: AppBrand.navigationHover,
+  splashBackground: AppBrand.splashBackground,
+  splashBackgroundDark: AppBrand.splashBackgroundDark,
 );
 
 const brandScales = BrandScales(
@@ -457,7 +466,9 @@ MaterialApp(
   fonts must be [registered](#register-the-fonts).
 - `BrandColors` is a `ThemeExtension`, so widgets read the whole scale with
   `Theme.of(context).extension<BrandColors>()!.brand200`. Both themes carry it;
-  in your own theme, add it to `ThemeData(extensions: [brandColors])`.
+  in your own theme, add it to `ThemeData(extensions: [brandColors])`. Its last
+  four colors are optional; an app that wrote its `BrandColors` for 0.1.0 has to
+  add them to get the ones the brand sets.
 - `BrandScales` is a second `ThemeExtension`, with the spacing, the corner radius
   and the elevation: `Theme.of(context).extension<BrandScales>()!.radiusMedium`.
   Both themes always carry it, with the default steps when `scales` is left out.

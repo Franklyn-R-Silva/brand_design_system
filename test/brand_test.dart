@@ -53,6 +53,10 @@ void main() {
       'shortName': 'Lumen',
       'company': 'Lumen Foods',
       'navigationBackground': '#1A237E',
+      'navigationActive': '#303F9F',
+      'navigationHover': '#283593',
+      'splashBackground': '#FFFDE7',
+      'splashBackgroundDark': '#10131F',
       'logoDark': 'logo_dark.svg',
       'logoHorizontalDark': 'loading.svg',
       'logoDocument': 'icon.png',
@@ -97,7 +101,11 @@ void main() {
     expect(brand.colors[BrandKey.brand600], 0x43A047);
     expect(brand.colors[BrandKey.accent], 0xFFD600);
     expect(brand.colors[BrandKey.navigationBackground], 0x1A237E);
-    expect(brand.colors, hasLength(10));
+    expect(brand.colors[BrandKey.navigationActive], 0x303F9F);
+    expect(brand.colors[BrandKey.navigationHover], 0x283593);
+    expect(brand.colors[BrandKey.splashBackground], 0xFFFDE7);
+    expect(brand.colors[BrandKey.splashBackgroundDark], 0x10131F);
+    expect(brand.colors, hasLength(14));
     expect(brand.logoLight, 'logo.svg');
     expect(brand.logoDark, 'logo_dark.svg');
     expect(brand.logoHorizontalDark, 'loading.svg');
@@ -298,6 +306,10 @@ void main() {
 
     expect(brand.shortName, 'Lumen Market');
     expect(brand.colors[BrandKey.navigationBackground], 0x43A047);
+    expect(brand.colors[BrandKey.navigationActive], 0x43A047);
+    expect(brand.colors[BrandKey.navigationHover], 0x43A047);
+    expect(brand.colors[BrandKey.splashBackground], 0xE8F5E9);
+    expect(brand.colors[BrandKey.splashBackgroundDark], 0x388E3C);
     expect(brand.logoDark, 'logo.svg');
     expect(brand.company, 'Lumen Market');
     expect(brand.logoHorizontalDark, 'logo.svg');
@@ -305,6 +317,17 @@ void main() {
     expect(brand.webLoadingLogo, 'logo.svg');
     expect(brand.titleFonts, isEmpty);
     expect(brand.bodyFonts, isEmpty);
+  });
+
+  test('the navigation items default to a navigationBackground of its own', () {
+    final colors = read({
+      ...minimal(),
+      'navigationBackground': '#1A237E',
+      'navigationHover': '#283593',
+    }).colors;
+
+    expect(colors[BrandKey.navigationActive], 0x1A237E);
+    expect(colors[BrandKey.navigationHover], 0x283593);
   });
 
   test('fills the middle of the scale from the closest colors', () {

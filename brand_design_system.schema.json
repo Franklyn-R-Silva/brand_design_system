@@ -47,7 +47,7 @@
     "brand50": {
       "type": "string",
       "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
-      "description": "The lightest color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`. Background of the light splash screen."
+      "description": "The lightest color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`. Default background of the light splash screen."
     },
     "brand100": {
       "type": "string",
@@ -82,7 +82,7 @@
     "brand700": {
       "type": "string",
       "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
-      "description": "The darkest color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`. Background of the dark splash screen."
+      "description": "The darkest color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`. Default background of the dark splash screen."
     },
     "accent": {
       "type": "string",
@@ -93,6 +93,26 @@
       "type": ["string", "null"],
       "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
       "description": "The navigation background, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `brand600`."
+    },
+    "navigationActive": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "The background of the active navigation item, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `navigationBackground`."
+    },
+    "navigationHover": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "The background of the hovered navigation item, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `navigationBackground`."
+    },
+    "splashBackground": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "The background of the light splash screen, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `brand50`."
+    },
+    "splashBackgroundDark": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "The background of the dark splash screen, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `brand700`."
     },
     "logoLight": {
       "type": "string",
