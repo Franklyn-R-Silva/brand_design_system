@@ -1,13 +1,14 @@
 # brand_design_system example
 
 A [Widgetbook](https://pub.dev/packages/widgetbook) catalog that shows the
-logo, the colors, buttons, fields, a card and the navigation bar under two
-fictional brands, Lumen Bakery and Quillmoor Books.
+logo, the colors, the scales, buttons, fields, a card and the navigation bar
+under two fictional brands, Lumen Bakery and Quillmoor Books.
 [Open it in your browser](https://franklyn-r-silva.github.io/brand_design_system/),
 or run it from here.
 
 In the **Addons** tab, pick the brand and the brightness: every use case is
-redrawn with that brand's `BrandTheme`, `BrandColors` and `BrandLogo`.
+redrawn with that brand's `BrandTheme`, `BrandColors`, `BrandScales` and
+`BrandLogo`.
 
 - [`lib/brands.dart`](lib/brands.dart): the brands. An app ships one brand and
   gets these values from the generated `AppBrand`; the catalog compares

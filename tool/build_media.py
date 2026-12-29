@@ -22,7 +22,7 @@ GENERATE = (
     "dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart"
 )
 FONT = ImageFont.truetype("DejaVuSansMono.ttf", 18)
-LINE, PAD, SIZE = 27, 24, (1000, 1050)
+LINE, PAD, SIZE = 27, 24, (1000, 1536)
 BACKGROUND, TEXT, PROMPT, ERROR = "#0A0F1E", "#CBD5E1", "#2DD4BF", "#F87171"
 
 

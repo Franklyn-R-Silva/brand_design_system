@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import 'brand_colors.dart';
+import 'brand_scales.dart';
 import 'contrast.dart';
 
 /// Light and dark themes built from a brand's colors.
@@ -11,12 +12,20 @@ import 'contrast.dart';
 /// Both carry the [BrandColors] they were built from. The surfaces and the
 /// roles the brand does not set come from [ColorScheme.fromSeed], and the text
 /// on each brand color is black or white, whichever is easier to read.
+///
+/// Both also carry the [BrandScales], for the app's own widgets: Material's
+/// keep their default shapes and elevations.
 abstract final class BrandTheme {
   /// The light theme: `brand600` as the primary color, `brand100` as its
   /// container and the accent as the secondary color. [textTheme] usually
   /// comes from [BrandTheme.textTheme].
-  static ThemeData light(BrandColors colors, {TextTheme? textTheme}) => _theme(
+  static ThemeData light(
+    BrandColors colors, {
+    TextTheme? textTheme,
+    BrandScales scales = const BrandScales(),
+  }) => _theme(
     colors,
+    scales: scales,
     textTheme: textTheme,
     brightness: Brightness.light,
     primary: colors.brand600,
@@ -26,8 +35,13 @@ abstract final class BrandTheme {
   /// The dark theme: `brand300` as the primary color, `brand700` as its
   /// container and the accent as the secondary color. [textTheme] usually
   /// comes from [BrandTheme.textTheme].
-  static ThemeData dark(BrandColors colors, {TextTheme? textTheme}) => _theme(
+  static ThemeData dark(
+    BrandColors colors, {
+    TextTheme? textTheme,
+    BrandScales scales = const BrandScales(),
+  }) => _theme(
     colors,
+    scales: scales,
     textTheme: textTheme,
     brightness: Brightness.dark,
     primary: colors.brand300,
@@ -93,6 +107,7 @@ abstract final class BrandTheme {
 
   static ThemeData _theme(
     BrandColors colors, {
+    required BrandScales scales,
     required TextTheme? textTheme,
     required Brightness brightness,
     required Color primary,
@@ -110,7 +125,7 @@ abstract final class BrandTheme {
     ),
     textTheme: textTheme,
     primaryTextTheme: textTheme,
-    extensions: [colors],
+    extensions: [colors, scales],
   );
 
   static Color _textOn(Color background) =>

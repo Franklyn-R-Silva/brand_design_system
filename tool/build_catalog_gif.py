@@ -60,7 +60,7 @@ def record(page: Page) -> tuple[list[Image.Image], list[int]]:
     brightness("dark")
     brand("Quillmoor Books")
     brightness("light")
-    page.mouse.click(143, 306)  # Navigation bar, which the tree leaves out.
+    page.mouse.click(143, 330)  # Navigation bar, which the tree leaves out.
     page.wait_for_url("**navigation-bar**", timeout=5000)  # Fails if the item moved.
     shoot(1500)
     brand("Lumen Bakery")
