@@ -2,6 +2,30 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## 0.3.0
+
+A valid `brand.json` from 0.2.0 is read the same. The generated files change, so
+run the generator once after updating, or `--check` fails in CI.
+
+### New features
+
+- New optional keys for Android's adaptive icon: `appIconForeground`, which
+  defaults to `appIcon`, and `appIconBackground`, which defaults to `brand50`
+  (#46).
+- New optional keys for the splash art: `splashImage`, which defaults to
+  `appIcon`, and `splashImageAndroid12`, which defaults to none (#47).
+- `generateBrand` takes `nativeSplash` and `launcherIcons`, the app's own
+  settings for `flutter_native_splash` and `flutter_launcher_icons`, such as
+  `{'fullscreen': true, 'web': false}` (#48).
+
+### Fixes
+
+- Android 8 and newer no longer keep the previous brand's launcher icon: the
+  generator always writes an adaptive icon. An app that had none gets one, which
+  changes how its icon is framed (#46).
+- `web/index.html` follows the loading logo when the next brand's file has
+  another extension (#49).
+
 ## 0.2.0
 
 A valid `brand.json` from 0.1.0 is read the same. The generated files change, so
