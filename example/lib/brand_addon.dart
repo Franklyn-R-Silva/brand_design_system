@@ -49,10 +49,12 @@ class BrandAddon extends WidgetbookAddon<(CatalogBrand, Brightness)> {
           Brightness.light => BrandTheme.light(
             brand.colors,
             scales: brand.scales,
+            navigationColors: true,
           ),
           Brightness.dark => BrandTheme.dark(
             brand.colors,
             scales: brand.scales,
+            navigationColors: true,
           ),
         },
         child: Scaffold(

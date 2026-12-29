@@ -505,6 +505,40 @@ MaterialApp(
   dark), its container (`brand100`, `brand700`) and the secondary color
   (`accent`), with black or white text on each, whichever is easier to read.
   Material derives the rest from `brand600`.
+- Material also writes text in the primary color, such as the label of a
+  `TextButton`. A primary or secondary color below WCAG AA (4.5:1) on any of the
+  theme's surface containers is darkened in the light theme and lightened in the
+  dark one, only until it passes. `BrandColors` and `AppBrand` keep the exact
+  color.
+- The adjusted color also fills widgets such as `FilledButton`. For text on
+  `colorScheme.primary` or `secondary`, use `colorScheme.onPrimary` or
+  `onSecondary`: `AppBrand.onBrand600` and `AppBrand.onAccent` are only for
+  `AppBrand.brand600` and `AppBrand.accent`. To fill the buttons with the exact
+  brand color, `FilledButton.tonal` included, set their theme:
+
+  ```dart
+  theme.copyWith(
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppBrand.brand600,
+        foregroundColor: AppBrand.onBrand600,
+      ),
+    ),
+  )
+  ```
+
+- `navigationColors: true`, in `BrandTheme.light` and `BrandTheme.dark`, gives
+  `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
+  `navigationBackground` and, behind the selected item, `navigationActive`, with
+  black or white icons and labels. A brand without `navigationActive` gets a
+  tint of the background there. `navigationHover` shows only in the
+  `NavigationBar`, also over the selected item, and only when the icons stay
+  readable on it: Material has no hover color for the other two. Your own widgets
+  inside them, such as a drawer's header, keep their colors. So does a disabled
+  `NavigationRail` destination, whose gray can be hard to read on the brand's
+  background, and a rail with `useIndicator: false` needs its own
+  `selectedIconTheme`. Without the option, all three keep the colors that
+  Material derives from `brand600`.
 - `BrandTheme.textTheme` puts the title family in the display, headline and title
   styles and the body family in the body and label styles, at Material's sizes.
   Each style gets the weight closest to Material's that the family has (the
