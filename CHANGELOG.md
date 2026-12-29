@@ -2,6 +2,14 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## Unreleased
+
+### Fixes
+
+- In `web/index.html`, the generator leaves alone an image of the app that is
+  also called `loading_logo`, in `assets/` or in a folder of `web/` with a space
+  or an accent (#64).
+
 ## 0.3.0
 
 A valid `brand.json` from 0.2.0 is read the same. The generated files change, so
