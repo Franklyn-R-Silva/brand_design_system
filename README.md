@@ -8,6 +8,7 @@
   <a href="https://pub.dev/packages/brand_design_system/score"><img src="https://img.shields.io/pub/likes/brand_design_system" alt="likes"></a>
   <a href="https://github.com/Franklyn-R-Silva/brand_design_system/actions/workflows/ci.yaml"><img src="https://github.com/Franklyn-R-Silva/brand_design_system/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Franklyn-R-Silva/brand_design_system"><img src="https://api.scorecard.dev/projects/github.com/Franklyn-R-Silva/brand_design_system/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/19005"><img src="https://www.bestpractices.dev/projects/19005/badge" alt="OpenSSF Best Practices"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
