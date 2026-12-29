@@ -16,6 +16,9 @@ enum BrandKey {
   /// The name under the launcher icon. Defaults to [name].
   shortName,
 
+  /// The name of the company behind the app. Defaults to [name].
+  company,
+
   /// A W3C Design Tokens (DTCG) file, relative to the brand folder. With it,
   /// any color below can be a reference to one of its tokens, such as
   /// `{color.brand.600}`, instead of `#rrggbb`. Defaults to none.
@@ -27,13 +30,16 @@ enum BrandKey {
   /// A color of the brand scale, `#rrggbb`. Required.
   brand100,
 
-  /// A color of the brand scale, `#rrggbb`. Required.
+  /// A color of the brand scale, `#rrggbb`. Defaults to an even step between
+  /// the closest colors of the scale that the file has.
   brand200,
 
-  /// A color of the brand scale, `#rrggbb`. Required.
+  /// A color of the brand scale, `#rrggbb`. Defaults to an even step between
+  /// the closest colors of the scale that the file has.
   brand300,
 
-  /// A color of the brand scale, `#rrggbb`. Required.
+  /// A color of the brand scale, `#rrggbb`. Defaults to an even step between
+  /// the closest colors of the scale that the file has.
   brand400,
 
   /// A color of the brand scale, `#rrggbb`. Required.
@@ -51,12 +57,35 @@ enum BrandKey {
   /// The navigation background, `#rrggbb`. Defaults to [brand600].
   navigationBackground,
 
+  /// The background of the active navigation item, `#rrggbb`. Defaults to
+  /// [navigationBackground].
+  navigationActive,
+
+  /// The background of the hovered navigation item, `#rrggbb`. Defaults to
+  /// [navigationBackground].
+  navigationHover,
+
+  /// The splash background in light mode, `#rrggbb`. Defaults to [brand50].
+  splashBackground,
+
+  /// The splash background in dark mode, `#rrggbb`. Defaults to [brand700].
+  splashBackgroundDark,
+
   /// The logo for light backgrounds, relative to the brand folder. Required.
   logoLight,
 
   /// The logo for dark backgrounds, relative to the brand folder. Defaults to
   /// [logoLight].
   logoDark,
+
+  /// The horizontal logo for dark backgrounds, such as a menu's header,
+  /// relative to the brand folder. Defaults to [logoDark].
+  logoHorizontalDark,
+
+  /// The logo for documents, such as a PDF: a `.png`, `.jpg` or `.jpeg`
+  /// relative to the brand folder. Defaults to [logoLight] when it is one of
+  /// these, and to no logo when it is not.
+  logoDocument,
 
   /// The launcher and splash icon, a square `.png` relative to the brand
   /// folder, as `flutter_launcher_icons` and `flutter_native_splash` need.
@@ -87,15 +116,53 @@ enum BrandKey {
   elevation,
 }
 
-/// The name of the brand file inside a brand folder, and the JSON key for each
-/// [BrandKey].
+/// The keys inside [BrandKey.fonts]. Each value's name is also its default key
+/// in the JSON; a [BrandKeyMap] can rename it.
+enum BrandFontKey {
+  /// The list of files of the title family.
+  title,
+
+  /// The list of files of the body family.
+  body,
+
+  /// The path of a font file.
+  file,
+
+  /// The weight of a font file.
+  weight,
+
+  /// Whether a font file is italic.
+  italic,
+}
+
+/// The name of the brand file inside a brand folder, and where the file has
+/// each [BrandKey].
 ///
 /// The default reads `brand.json` with the [BrandKey] names. An app that
-/// already has its own brand file renames only what differs:
-/// `BrandKeyMap(fileName: 'marca.json', keys: {BrandKey.name: 'nome'})`.
+/// already has its own brand file lists only what differs. A dot goes into an
+/// object: `colors.primary` is the key `primary` of the object `colors`.
+///
+/// ```dart
+/// const BrandKeyMap(
+///   fileName: 'company.json',
+///   keys: {
+///     BrandKey.name: 'title',
+///     BrandKey.brand600: 'colors.primary',
+///     BrandKey.fonts: 'typefaces',
+///   },
+///   fontKeys: {BrandFontKey.title: 'heading.files'},
+///   ignoredKeys: {'notes', 'colors.chart'},
+/// )
+/// ```
 class BrandKeyMap {
-  /// A key map that reads [fileName] and renames the [keys] it lists.
-  const BrandKeyMap({this.fileName = 'brand.json', this.keys = const {}});
+  /// A key map that reads [fileName], renames the [keys] and [fontKeys] it
+  /// lists and accepts the [ignoredKeys].
+  const BrandKeyMap({
+    this.fileName = 'brand.json',
+    this.keys = const {},
+    this.fontKeys = const {},
+    this.ignoredKeys = const {},
+  });
 
   /// The brand file inside a brand folder.
   final String fileName;
@@ -103,8 +170,22 @@ class BrandKeyMap {
   /// The JSON key for each renamed [BrandKey]; the others keep their name.
   final Map<BrandKey, String> keys;
 
+  /// The JSON key for each renamed [BrandFontKey]; the others keep their name.
+  /// [BrandFontKey.title] and [BrandFontKey.body] start from the object in
+  /// [BrandKey.fonts], and the other three from each entry of their lists.
+  final Map<BrandFontKey, String> fontKeys;
+
+  /// The keys the app has in its brand file for other uses, which are skipped
+  /// with everything inside them. In a list, such as the font files, a path
+  /// has no index and covers every entry: `fonts.title.format`. Any other
+  /// unknown key is still an error, so a typo is caught.
+  final Set<String> ignoredKeys;
+
   /// The JSON key for [key].
   String operator [](BrandKey key) => keys[key] ?? key.name;
+
+  /// The JSON key for [key], inside the fonts.
+  String font(BrandFontKey key) => fontKeys[key] ?? key.name;
 }
 
 /// A brand file that breaks a rule, and the key that breaks it.
@@ -112,8 +193,8 @@ class BrandException implements Exception {
   /// An error in [key]: [message].
   const BrandException(this.key, this.message);
 
-  /// The key as written in the file, such as `brand600` or
-  /// `fonts.title[1].weight`.
+  /// The key as written in the file, with the objects it is in, such as
+  /// `brand600` or `fonts.title[1].weight`.
   final String key;
 
   /// What is wrong with the key.
@@ -132,9 +213,12 @@ class Brand {
     required this.id,
     required this.name,
     required this.shortName,
+    required this.company,
     required this.colors,
     required this.logoLight,
     required this.logoDark,
+    required this.logoHorizontalDark,
+    required this.logoDocument,
     required this.appIcon,
     required this.webLoadingLogo,
     required this.titleFonts,
@@ -176,17 +260,56 @@ class Brand {
       Iterable<String> known, {
       String prefix = '',
     }) {
-      for (final key in object.keys) {
-        if (!known.contains(key)) {
-          throw BrandException('$prefix$key', 'not one of ${known.join(', ')}');
+      // Without the `[0]` of a list, so one path covers all of its entries.
+      final parent = prefix.replaceAll(RegExp(r'\[\d+\]'), '');
+      Iterable<String> within(Iterable<String> paths) => [
+        for (final path in paths)
+          if (path.startsWith(parent)) path.substring(parent.length),
+      ];
+      final ignored = within(keys.ignoredKeys);
+      final paths = {
+        ...known,
+        // An app may map a key into an object that another key reads.
+        ...within([for (final key in BrandKey.values) keys[key]]),
+        ...ignored,
+      };
+      for (final MapEntry(:key, :value) in object.entries) {
+        if (ignored.contains(key)) continue;
+        final inside = [
+          for (final path in paths)
+            if (path.startsWith('$key.')) path.substring(key.length + 1),
+        ];
+        // A dot in the file's own key is not a path, so it is never read.
+        if (key.contains('.')) {
+          throw BrandException(
+            '$prefix$key',
+            'a key cannot have a dot; write "${key.split('.').last}" inside '
+                'an object instead',
+          );
         }
+        if (!paths.contains(key) && inside.isEmpty) {
+          throw BrandException('$prefix$key', 'not one of ${paths.join(', ')}');
+        }
+        if (paths.contains(key) || value == null) continue;
+        if (value is! Map<String, Object?>) {
+          throw BrandException('$prefix$key', 'not an object');
+        }
+        checkKeys(value, inside, prefix: '$prefix$key.');
       }
     }
 
-    checkKeys(json, [r'$schema', for (final key in BrandKey.values) keys[key]]);
+    checkKeys(json, const [r'$schema']);
+
+    Object? valueAt(Map<String, Object?> object, String path) {
+      Object? value = object;
+      for (final key in path.split('.')) {
+        value = value is Map<String, Object?> ? value[key] : null;
+      }
+      return value;
+    }
 
     String? optional(BrandKey key) {
-      final value = json[keys[key]];
+      final value = valueAt(json, keys[key]);
       if (value == null) return null;
       if (value is! String) throw BrandException(keys[key], 'not a string');
       return value.trim().isEmpty ? null : value.trim();
@@ -248,13 +371,31 @@ class Brand {
       }
     }
 
-    final colors = {
-      for (final key in _requiredColors) key: color(key, required(key)),
+    final given = {
+      for (final key in _scaleAndAccent)
+        key: switch (_optionalColors.contains(key)
+            ? optional(key)
+            : required(key)) {
+          null => null,
+          final text => color(key, text),
+        },
     };
-    final navigation = optional(BrandKey.navigationBackground);
-    colors[BrandKey.navigationBackground] = navigation == null
-        ? colors[BrandKey.brand600]!
-        : color(BrandKey.navigationBackground, navigation);
+    final colors = <BrandKey, int>{};
+    for (final (i, key) in _scaleAndAccent.indexed) {
+      // Ends at brand500 at the latest, which is required.
+      var next = i;
+      while (given[_scaleAndAccent[next]] == null) {
+        next++;
+      }
+      final end = given[_scaleAndAccent[next]]!;
+      colors[key] = next == i
+          ? end
+          : _step(colors[_scaleAndAccent[i - 1]]!, end, next - i + 1);
+    }
+    for (final MapEntry(:key, value: defaultKey) in _defaultColors.entries) {
+      final text = optional(key);
+      colors[key] = text == null ? colors[defaultKey]! : color(key, text);
+    }
 
     final name = required(BrandKey.name);
     final logoLight = file(
@@ -262,6 +403,14 @@ class Brand {
       required(BrandKey.logoLight),
     );
     final logoDark = optional(BrandKey.logoDark);
+    final logoHorizontalDark = optional(BrandKey.logoHorizontalDark);
+    final logoDocument = optional(BrandKey.logoDocument);
+    if (logoDocument != null && !_documentImage.hasMatch(logoDocument)) {
+      throw BrandException(
+        keys[BrandKey.logoDocument],
+        'not a .png or .jpg: $logoDocument',
+      );
+    }
     final webLoadingLogo = optional(BrandKey.webLoadingLogo);
     final appIcon = required(BrandKey.appIcon);
     if (!appIcon.toLowerCase().endsWith('.png')) {
@@ -269,14 +418,22 @@ class Brand {
     }
 
     final fontsKey = keys[BrandKey.fonts];
-    final fonts = json[fontsKey] ?? const <String, Object?>{};
+    final titleKey = keys.font(BrandFontKey.title);
+    final bodyKey = keys.font(BrandFontKey.body);
+    final fileKey = keys.font(BrandFontKey.file);
+    final weightKey = keys.font(BrandFontKey.weight);
+    final italicKey = keys.font(BrandFontKey.italic);
+    final fonts = valueAt(json, fontsKey) ?? const <String, Object?>{};
     if (fonts is! Map<String, Object?>) {
-      throw BrandException(fontsKey, 'not an object with "title" and "body"');
+      throw BrandException(
+        fontsKey,
+        'not an object with "$titleKey" and "$bodyKey"',
+      );
     }
-    checkKeys(fonts, const ['title', 'body'], prefix: '$fontsKey.');
+    checkKeys(fonts, [titleKey, bodyKey], prefix: '$fontsKey.');
     List<BrandFont> family(String role) {
       final key = '$fontsKey.$role';
-      final entries = fonts[role] ?? const <Object?>[];
+      final entries = valueAt(fonts, role) ?? const <Object?>[];
       if (entries is! List<Object?>) {
         throw BrandException(key, 'not a list of fonts');
       }
@@ -284,30 +441,26 @@ class Brand {
       for (final (i, entry) in entries.indexed) {
         final entryKey = '$key[$i]';
         if (entry is! Map<String, Object?>) {
-          throw BrandException(entryKey, 'not an object with a "file"');
+          throw BrandException(entryKey, 'not an object with a "$fileKey"');
         }
-        checkKeys(entry, const [
-          'file',
-          'weight',
-          'italic',
-        ], prefix: '$entryKey.');
-        final path = entry['file'];
+        checkKeys(entry, [fileKey, weightKey, italicKey], prefix: '$entryKey.');
+        final path = valueAt(entry, fileKey);
         if (path is! String || path.trim().isEmpty) {
-          throw BrandException('$entryKey.file', 'not a file path');
+          throw BrandException('$entryKey.$fileKey', 'not a file path');
         }
-        final weight = entry['weight'] ?? 400;
+        final weight = valueAt(entry, weightKey) ?? 400;
         if (weight is! num ||
             weight < 100 ||
             weight > 900 ||
             weight % 100 != 0) {
           throw BrandException(
-            '$entryKey.weight',
+            '$entryKey.$weightKey',
             'not one of 100, 200, ... 900: $weight',
           );
         }
-        final italic = entry['italic'] ?? false;
+        final italic = valueAt(entry, italicKey) ?? false;
         if (italic is! bool) {
-          throw BrandException('$entryKey.italic', 'not true or false');
+          throw BrandException('$entryKey.$italicKey', 'not true or false');
         }
         if (family.any((f) => f.weight == weight && f.italic == italic)) {
           throw BrandException(
@@ -316,7 +469,7 @@ class Brand {
           );
         }
         family.add((
-          file: file('$entryKey.file', path.trim()),
+          file: file('$entryKey.$fileKey', path.trim()),
           weight: weight.toInt(),
           italic: italic,
         ));
@@ -327,11 +480,11 @@ class Brand {
       return List.unmodifiable(family);
     }
 
-    final titleFonts = family('title');
-    final bodyFonts = family('body');
+    final titleFonts = family(titleKey);
+    final bodyFonts = family(bodyKey);
 
     Map<String, double> scale(BrandKey key, Map<String, double> defaults) {
-      final steps = json[keys[key]] ?? const <String, Object?>{};
+      final steps = valueAt(json, keys[key]) ?? const <String, Object?>{};
       if (steps is! Map<String, Object?>) {
         throw BrandException(keys[key], 'not an object with numbers');
       }
@@ -354,15 +507,26 @@ class Brand {
       });
     }
 
+    final dark = logoDark == null
+        ? logoLight
+        : file(keys[BrandKey.logoDark], logoDark);
+
     return Brand._(
       id: required(BrandKey.id),
       name: name,
       shortName: optional(BrandKey.shortName) ?? name,
+      company: optional(BrandKey.company) ?? name,
       colors: Map.unmodifiable(colors),
       logoLight: logoLight,
-      logoDark: logoDark == null
+      logoDark: dark,
+      logoHorizontalDark: logoHorizontalDark == null
+          ? dark
+          : file(keys[BrandKey.logoHorizontalDark], logoHorizontalDark),
+      logoDocument: logoDocument != null
+          ? file(keys[BrandKey.logoDocument], logoDocument)
+          : _documentImage.hasMatch(logoLight)
           ? logoLight
-          : file(keys[BrandKey.logoDark], logoDark),
+          : null,
       appIcon: file(keys[BrandKey.appIcon], appIcon),
       webLoadingLogo: webLoadingLogo == null
           ? logoLight
@@ -376,7 +540,7 @@ class Brand {
     );
   }
 
-  static const _requiredColors = [
+  static const _scaleAndAccent = [
     BrandKey.brand50,
     BrandKey.brand100,
     BrandKey.brand200,
@@ -387,6 +551,34 @@ class Brand {
     BrandKey.brand700,
     BrandKey.accent,
   ];
+
+  static const _optionalColors = {
+    BrandKey.brand200,
+    BrandKey.brand300,
+    BrandKey.brand400,
+  };
+
+  // In the order they are read: a default comes before the color that uses it.
+  static const _defaultColors = {
+    BrandKey.navigationBackground: BrandKey.brand600,
+    BrandKey.navigationActive: BrandKey.navigationBackground,
+    BrandKey.navigationHover: BrandKey.navigationBackground,
+    BrandKey.splashBackground: BrandKey.brand50,
+    BrandKey.splashBackgroundDark: BrandKey.brand700,
+  };
+
+  static final _documentImage = RegExp(r'\.(png|jpe?g)$', caseSensitive: false);
+
+  // The color after [from] on a way of [steps] even steps to [to].
+  static int _step(int from, int to, int steps) {
+    var rgb = 0;
+    for (final shift in const [16, 8, 0]) {
+      final start = from >> shift & 0xFF;
+      final end = to >> shift & 0xFF;
+      rgb |= start + ((end - start) / steps).round() << shift;
+    }
+    return rgb;
+  }
 
   // `BrandScales` has the same defaults; a test compares them.
   static const _defaultScales = <BrandKey, Map<String, double>>{
@@ -422,8 +614,11 @@ class Brand {
   /// The name under the launcher icon.
   final String shortName;
 
+  /// The name of the company behind the app.
+  final String company;
+
   /// Every color as `0xRRGGBB`, keyed from [BrandKey.brand50] to
-  /// [BrandKey.navigationBackground].
+  /// [BrandKey.splashBackgroundDark].
   final Map<BrandKey, int> colors;
 
   /// The logo for light backgrounds, relative to the brand folder.
@@ -431,6 +626,13 @@ class Brand {
 
   /// The logo for dark backgrounds, relative to the brand folder.
   final String logoDark;
+
+  /// The horizontal logo for dark backgrounds, relative to the brand folder.
+  final String logoHorizontalDark;
+
+  /// The logo for documents, a `.png` or `.jpg` relative to the brand folder,
+  /// or null when the brand has none.
+  final String? logoDocument;
 
   /// The launcher and splash icon, a `.png` relative to the brand folder.
   final String appIcon;

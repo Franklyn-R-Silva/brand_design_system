@@ -104,7 +104,8 @@ void main() {
 
     // The whole files: the two tools ignore a key they do not know.
     expect(read('flutter_launcher_icons.yaml'), '''
-# Written by `dart run brand_design_system:generate`; edits are overwritten.
+# Written by `dart run brand_design_system:generate` or a script
+# that calls it; edits are overwritten.
 flutter_launcher_icons:
   android: false
   ios: false
@@ -117,7 +118,8 @@ flutter_launcher_icons:
     theme_color: "#C25E00"
 ''');
     expect(read('flutter_native_splash.yaml'), '''
-# Written by `dart run brand_design_system:generate`; edits are overwritten.
+# Written by `dart run brand_design_system:generate` or a script
+# that calls it; edits are overwritten.
 flutter_native_splash:
   color: "#FFF4E5"
   image: "assets/brand/icon.png"
@@ -126,6 +128,51 @@ flutter_native_splash:
     color: "#FFF4E5"
     color_dark: "#003F00"
 ''');
+  });
+
+  test('puts the splash on its own colors', () {
+    writeBrand();
+    final file = File('$dir/brand.json');
+    final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    json['splashBackground'] = '#FFFFFF';
+    json['splashBackgroundDark'] = '#1a120b';
+    file.writeAsStringSync(jsonEncode(json));
+
+    writeBrandAssets(Brand.load(dir), dir: dir, app: app);
+
+    expect(
+      read('flutter_native_splash.yaml'),
+      endsWith('''
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: "assets/brand/icon.png"
+  color_dark: "#1A120B"
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A120B"
+'''),
+    );
+  });
+
+  test('copies the horizontal and the document logo', () {
+    writeBrand();
+    final file = File('$dir/brand.json');
+    final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    json['logoHorizontalDark'] = 'logos/wide.svg';
+    json['logoDocument'] = 'logos/print.jpg';
+    file.writeAsStringSync(jsonEncode(json));
+    File('$dir/logos/wide.svg').createSync();
+    File('$dir/logos/print.jpg').createSync();
+
+    writeBrandAssets(Brand.load(dir), dir: dir, app: app);
+
+    expect(
+      files('$brandAssetsDir/logos'),
+      containsAll([
+        '$brandAssetsDir/logos/print.jpg',
+        '$brandAssetsDir/logos/wide.svg',
+      ]),
+    );
   });
 
   test('an app without web/ gets no web folder', () {

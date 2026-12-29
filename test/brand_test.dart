@@ -51,8 +51,15 @@ void main() {
     final brand = read({
       ...minimal(),
       'shortName': 'Lumen',
+      'company': 'Lumen Foods',
       'navigationBackground': '#1A237E',
+      'navigationActive': '#303F9F',
+      'navigationHover': '#283593',
+      'splashBackground': '#FFFDE7',
+      'splashBackgroundDark': '#10131F',
       'logoDark': 'logo_dark.svg',
+      'logoHorizontalDark': 'loading.svg',
+      'logoDocument': 'icon.png',
       'webLoadingLogo': 'loading.svg',
       'fonts': {
         'title': [
@@ -89,13 +96,20 @@ void main() {
     expect(brand.id, 'lumen');
     expect(brand.name, 'Lumen Market');
     expect(brand.shortName, 'Lumen');
+    expect(brand.company, 'Lumen Foods');
     expect(brand.colors[BrandKey.brand50], 0xE8F5E9);
     expect(brand.colors[BrandKey.brand600], 0x43A047);
     expect(brand.colors[BrandKey.accent], 0xFFD600);
     expect(brand.colors[BrandKey.navigationBackground], 0x1A237E);
-    expect(brand.colors, hasLength(10));
+    expect(brand.colors[BrandKey.navigationActive], 0x303F9F);
+    expect(brand.colors[BrandKey.navigationHover], 0x283593);
+    expect(brand.colors[BrandKey.splashBackground], 0xFFFDE7);
+    expect(brand.colors[BrandKey.splashBackgroundDark], 0x10131F);
+    expect(brand.colors, hasLength(14));
     expect(brand.logoLight, 'logo.svg');
     expect(brand.logoDark, 'logo_dark.svg');
+    expect(brand.logoHorizontalDark, 'loading.svg');
+    expect(brand.logoDocument, 'icon.png');
     expect(brand.appIcon, 'icon.png');
     expect(brand.webLoadingLogo, 'loading.svg');
     expect(brand.titleFonts, [
@@ -292,16 +306,80 @@ void main() {
 
     expect(brand.shortName, 'Lumen Market');
     expect(brand.colors[BrandKey.navigationBackground], 0x43A047);
+    expect(brand.colors[BrandKey.navigationActive], 0x43A047);
+    expect(brand.colors[BrandKey.navigationHover], 0x43A047);
+    expect(brand.colors[BrandKey.splashBackground], 0xE8F5E9);
+    expect(brand.colors[BrandKey.splashBackgroundDark], 0x388E3C);
     expect(brand.logoDark, 'logo.svg');
+    expect(brand.company, 'Lumen Market');
+    expect(brand.logoHorizontalDark, 'logo.svg');
+    expect(brand.logoDocument, isNull);
     expect(brand.webLoadingLogo, 'logo.svg');
     expect(brand.titleFonts, isEmpty);
     expect(brand.bodyFonts, isEmpty);
   });
 
+  test('the navigation items default to a navigationBackground of its own', () {
+    final colors = read({
+      ...minimal(),
+      'navigationBackground': '#1A237E',
+      'navigationHover': '#283593',
+    }).colors;
+
+    expect(colors[BrandKey.navigationActive], 0x1A237E);
+    expect(colors[BrandKey.navigationHover], 0x283593);
+  });
+
+  test('fills the middle of the scale from the closest colors', () {
+    List<int?> middle(Map<String, Object?> colors) {
+      final brand = read(
+        {
+          ...minimal(),
+          'brand100': '#80FF00',
+          'brand500': '#00FF80',
+          'brand200': null,
+          'brand300': ' ',
+          ...colors,
+        }..remove('brand400'),
+      );
+      // The generated class keeps the order of the scale.
+      expect(brand.colors.keys, read(minimal()).colors.keys);
+      return [
+        for (final key in [
+          BrandKey.brand200,
+          BrandKey.brand300,
+          BrandKey.brand400,
+        ])
+          brand.colors[key],
+      ];
+    }
+
+    expect(middle({}), [0x60FF20, 0x40FF40, 0x20FF60]);
+    expect(middle({'brand300': '#000000'}), [0x407F00, 0x000000, 0x008040]);
+    expect(middle({'brand200': '#000040'}), [0x000040, 0x005555, 0x00AA6B]);
+  });
+
+  test('takes a document logo that is a .png or .jpg, or none', () {
+    for (final name in ['a.png', 'b.JPG', 'c.jpeg', 'd.webp']) {
+      File('${dir.path}/$name').createSync();
+    }
+    for (final name in ['a.png', 'b.JPG', 'c.jpeg']) {
+      expect(read({...minimal(), 'logoLight': name}).logoDocument, name);
+      expect(read({...minimal(), 'logoDocument': name}).logoDocument, name);
+    }
+    expect(read({...minimal(), 'logoLight': 'd.webp'}).logoDocument, isNull);
+    for (final bad in ['d.webp', 'logo.svg', 'missing.png']) {
+      expect(
+        () => read({...minimal(), 'logoDocument': bad}),
+        failsOn('logoDocument'),
+      );
+    }
+  });
+
   test('rejects a required key that is missing or empty', () {
     expect(() => read(minimal()..remove('id')), failsOn('id'));
     expect(() => read({...minimal(), 'name': '  '}), failsOn('name'));
-    expect(() => read({...minimal(), 'brand300': ''}), failsOn('brand300'));
+    expect(() => read({...minimal(), 'brand500': ''}), failsOn('brand500'));
     expect(() => read(minimal()..remove('logoLight')), failsOn('logoLight'));
     expect(() => read(minimal()..remove('appIcon')), failsOn('appIcon'));
   });
@@ -634,6 +712,158 @@ void main() {
     );
   });
 
+  group('a brand file with its own shape:', () {
+    const keys = BrandKeyMap(
+      keys: {
+        BrandKey.name: 'title',
+        BrandKey.brand50: 'colors.lightest',
+        BrandKey.brand600: 'colors.primary',
+        BrandKey.navigationBackground: 'colors.menu',
+        BrandKey.logoLight: 'files.logos.light',
+        BrandKey.fonts: 'typefaces',
+        BrandKey.radius: 'shape.corners',
+      },
+      fontKeys: {
+        BrandFontKey.title: 'heading.files',
+        BrandFontKey.body: 'text.files',
+        BrandFontKey.file: 'path',
+        BrandFontKey.weight: 'thickness',
+        BrandFontKey.italic: 'slanted',
+      },
+      ignoredKeys: {'notes', 'colors.chart', 'typefaces.heading.family'},
+    );
+
+    Map<String, Object?> json({
+      Map<String, Object?> colors = const {},
+      Map<String, Object?> heading = const {},
+      Map<String, Object?> font = const {},
+    }) => {
+      for (final MapEntry(:key, :value) in minimal().entries)
+        if (!{'name', 'brand50', 'brand600', 'logoLight'}.contains(key))
+          key: value,
+      'title': 'Lumen Market',
+      'notes': {'anything': 1},
+      'colors': {
+        'lightest': '#E8F5E9',
+        'primary': '#43A047',
+        'chart': 'not a color',
+        ...colors,
+      },
+      'files': {
+        'logos': {'light': 'logo.svg'},
+      },
+      'typefaces': {
+        'heading': {
+          'family': 'Serif',
+          'files': [
+            {'path': 'Serif-Bold.ttf', 'thickness': 700},
+            {'path': 'Sans-Italic.ttf', 'slanted': true, ...font},
+          ],
+          ...heading,
+        },
+      },
+      'shape': {
+        'corners': {'medium': 3},
+      },
+    };
+
+    Brand readOwn(Map<String, Object?> json) =>
+        Brand.fromJson(json, dir: dir.path, keys: keys);
+
+    test('reads keys inside objects and skips the ignored ones', () {
+      final brand = readOwn(json());
+
+      expect(brand.name, 'Lumen Market');
+      expect(brand.colors[BrandKey.brand50], 0xE8F5E9);
+      expect(brand.colors[BrandKey.navigationBackground], 0x43A047);
+      expect(brand.logoLight, 'logo.svg');
+      expect(brand.titleFonts, [
+        (file: 'Serif-Bold.ttf', weight: 700, italic: false),
+        (file: 'Sans-Italic.ttf', weight: 400, italic: true),
+      ]);
+      expect(brand.scales[BrandKey.radius]!['medium'], 3);
+    });
+
+    test('skips an ignored key in every font and one with a dot', () {
+      final fonts = {
+        'title': [
+          {'file': 'Serif-Bold.ttf', 'weight': 700, 'format': 'ttf'},
+          {'file': 'Sans-Italic.ttf', 'format': 'ttf'},
+          {'file': 'Sans-Regular.ttf', 'weight': 500, 'format': 'ttf'},
+        ],
+      };
+      Brand readIgnoring(Set<String> ignoredKeys) => Brand.fromJson(
+        {...minimal(), 'fonts': fonts, 'com.example': 1},
+        dir: dir.path,
+        keys: BrandKeyMap(ignoredKeys: ignoredKeys),
+      );
+
+      expect(
+        readIgnoring({'fonts.title.format', 'com.example'}).titleFonts,
+        hasLength(3),
+      );
+      expect(
+        () => readIgnoring({'fonts.title.format'}),
+        failsOn('com.example'),
+      );
+      expect(
+        () => readIgnoring({'com.example'}),
+        failsOn('fonts.title[0].format'),
+      );
+    });
+
+    test('reads a scale mapped into the fonts object', () {
+      Brand readType(Map<String, Object?> type) => Brand.fromJson(
+        {...minimal(), 'type': type},
+        dir: dir.path,
+        keys: const BrandKeyMap(
+          keys: {BrandKey.fonts: 'type', BrandKey.spacing: 'type.scale'},
+        ),
+      );
+      final brand = readType({
+        'title': [
+          {'file': 'Sans-Regular.ttf'},
+        ],
+        'scale': {'small': 9},
+      });
+
+      expect(brand.titleFonts, hasLength(1));
+      expect(brand.scales[BrandKey.spacing]!['small'], 9);
+      expect(() => readType({'scael': 1}), failsOn('type.scael'));
+    });
+
+    test('names a wrong key as the file writes it', () {
+      for (final (bad, key) in [
+        (json(colors: {'primary': 'green'}), 'colors.primary'),
+        (json(colors: {'primary': null}), 'colors.primary'),
+        (json(colors: {'mneu': '#FFFFFF'}), 'colors.mneu'),
+        (json()..['colors'] = null, 'colors.lightest'),
+        (json()..['colors'] = '#FFFFFF', 'colors'),
+        (json()..['note'] = 'x', 'note'),
+        // Not the path: it would be accepted here and never read.
+        (json()..['colors.menu'] = '#FFFFFF', 'colors.menu'),
+        (json(heading: {'famly': 'x'}), 'typefaces.heading.famly'),
+        (json(heading: {'files': 1}), 'typefaces.heading.files'),
+        (json(font: {'thickness': 1}), 'typefaces.heading.files[1].thickness'),
+        (json(font: {'slanted': 1}), 'typefaces.heading.files[1].slanted'),
+        (json(font: {'path': 'no.ttf'}), 'typefaces.heading.files[1].path'),
+        (json(font: {'file': 'x'}), 'typefaces.heading.files[1].file'),
+      ]) {
+        expect(() => readOwn(bad), failsOn(key));
+      }
+      expect(
+        () => readOwn(json()..['colors.menu'] = '#FFFFFF'),
+        throwsA(
+          isA<BrandException>().having(
+            (e) => e.message,
+            'message',
+            contains('write "menu" inside an object'),
+          ),
+        ),
+      );
+    });
+  });
+
   test('ignores the \$schema line', () {
     final json = {r'$schema': 'https://example.com/s.json', ...minimal()};
     expect(read(json).id, 'lumen');
@@ -769,6 +999,9 @@ void main() {
         ' ICON.PNG ',
         'iconpng',
         'icon.png.svg',
+        'logo.jpg',
+        ' logo.JPEG ',
+        'logo.jpe',
       ];
       // Each text is also a file, so only the rules on the value can fail.
       for (final text in texts) {

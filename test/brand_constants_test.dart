@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:brand_design_system/src/brand.dart';
+import 'package:brand_design_system/generator.dart';
 import 'package:brand_design_system/src/brand_assets.dart';
 import 'package:brand_design_system/src/brand_constants.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +18,8 @@ void main() {
     String brand600 = '#c25e00',
     String brand700 = '#8A3F00',
     String navigationBackground = '#00004D',
+    String navigationActive = '#1A1A80',
+    String navigationHover = '#0D0D66',
     bool fonts = true,
     String? tokens,
   }) {
@@ -36,6 +38,10 @@ void main() {
         'brand700': brand700,
         'accent': accent,
         'navigationBackground': navigationBackground,
+        'navigationActive': navigationActive,
+        'navigationHover': navigationHover,
+        'splashBackground': '#FFFFFF',
+        'splashBackgroundDark': '#1A120B',
         'logoLight': r'logos/light $1.png',
         'logoDark': 'logos/dark.png',
         'appIcon': 'icon.png',
@@ -83,6 +89,20 @@ void main() {
     expect(AppBrand.shortName, r'''Lumen's "$1"''');
   });
 
+  test('writes a null document logo for a brand without one', () {
+    writeBrand();
+    final file = File('${dir.path}/brand.json');
+    file.writeAsStringSync(
+      file.readAsStringSync().replaceFirst(r'light $1.png', 'light.svg'),
+    );
+    File('${dir.path}/logos/light.svg').createSync();
+
+    expect(
+      brandConstants(Brand.load(dir.path)),
+      contains('static const String? logoDocument = null;'),
+    );
+  });
+
   group('from the app root:', () {
     late Directory cwd;
     late _Lines out;
@@ -101,7 +121,7 @@ void main() {
       exitCode = 0;
     });
 
-    void generateBrand([List<String> flags = const []]) => IOOverrides.runZoned(
+    void runGenerate([List<String> flags = const []]) => IOOverrides.runZoned(
       () =>
           generate.main(['--brand', '.', '--out', 'app_brand.dart', ...flags]),
       stdout: () => out,
@@ -111,7 +131,7 @@ void main() {
     test('warns about each color that white text fails on, and writes', () {
       writeBrand();
 
-      generateBrand();
+      runGenerate();
 
       expect(err.lines, [
         'Warning: brand600 (#C25E00): white text has a contrast of 4.29:1, '
@@ -127,7 +147,7 @@ void main() {
     test('checks brand700 and navigationBackground too', () {
       writeBrand(brand700: '#FFB74D', navigationBackground: '#FFFFFF');
 
-      generateBrand();
+      runGenerate();
 
       expect(err.lines, [
         startsWith('Warning: brand600 '),
@@ -137,24 +157,41 @@ void main() {
       ]);
     });
 
+    test('checks an item of the navigation that has its own color', () {
+      writeBrand(
+        navigationBackground: '#FFFFFF',
+        navigationActive: '#FFFFFF',
+        navigationHover: '#FFB74D',
+      );
+
+      runGenerate();
+
+      expect(err.lines, [
+        startsWith('Warning: brand600 '),
+        startsWith('Warning: accent '),
+        startsWith('Warning: navigationBackground '),
+        startsWith('Warning: navigationHover '),
+      ]);
+    });
+
     test('rounds the ratio down, so a failing color never reads as 4.5', () {
       writeBrand(accent: '#008946');
 
-      generateBrand();
+      runGenerate();
 
       expect(err.lines.last, contains(' 4.49:1'));
 
       // The next green passes, at 4.50.
       err.lines.clear();
       writeBrand(accent: '#008945');
-      generateBrand();
+      runGenerate();
       expect(err.lines.single, startsWith('Warning: brand600 '));
     });
 
     test('--fail-on-contrast fails and writes nothing', () {
       writeBrand();
 
-      generateBrand(['--fail-on-contrast']);
+      runGenerate(['--fail-on-contrast']);
 
       expect(err.lines, hasLength(3));
       expect(exitCode, 1);
@@ -165,7 +202,7 @@ void main() {
     test('--fail-on-contrast writes a brand that passes', () {
       writeBrand(accent: '#00695C', brand600: '#A84F00');
 
-      generateBrand(['--fail-on-contrast']);
+      runGenerate(['--fail-on-contrast']);
 
       expect(err.lines, isEmpty);
       expect(exitCode, 0);
@@ -175,7 +212,7 @@ void main() {
     test('a mistyped --fail-on-contrast is refused and writes nothing', () {
       writeBrand();
 
-      generateBrand(['--fail-on-contrast=true']);
+      runGenerate(['--fail-on-contrast=true']);
 
       expect(err.lines, [
         'Unknown argument: --fail-on-contrast=true',
@@ -197,7 +234,7 @@ void main() {
       final before = snapshot();
       err.lines.clear();
       exitCode = 0;
-      generateBrand(['--check', ...flags]);
+      runGenerate(['--check', ...flags]);
       expect(snapshot(), before);
       return [
         for (final line in err.lines)
@@ -208,7 +245,7 @@ void main() {
     test('--check passes right after a run', () {
       writeBrand();
       Directory('web').createSync();
-      generateBrand();
+      runGenerate();
 
       expect(check(), isEmpty);
       expect(exitCode, 0);
@@ -217,7 +254,7 @@ void main() {
     test('--check ignores CRLF only in the text files it writes', () {
       writeBrand();
       File('icon.png').writeAsStringSync('a\nb');
-      generateBrand();
+      runGenerate();
       void toCrlf(String path) {
         final file = File(path);
         final text = file.readAsStringSync();
@@ -259,7 +296,7 @@ void main() {
     test('--check lists changed, missing and leftover files', () {
       writeBrand();
       Directory('web').createSync();
-      generateBrand();
+      runGenerate();
       writeBrand(brand600: '#A84F00'); // Both the constants and the icons.
       File('icon.png').writeAsStringSync('new icon');
       File('assets/brand/logos/dark.png').deleteSync();
@@ -276,7 +313,7 @@ void main() {
       ]);
       expect(exitCode, 1);
 
-      generateBrand();
+      runGenerate();
       expect(check(), isEmpty);
       expect(exitCode, 0);
     });
@@ -290,7 +327,7 @@ void main() {
       writeBrand(accent: '{teal}', tokens: 'tokens.json');
       writeToken('#00897B');
 
-      generateBrand();
+      runGenerate();
 
       expect(err.lines.last, startsWith('Warning: accent (#00897B): '));
       expect(
@@ -309,7 +346,7 @@ void main() {
       writeToken('teal');
       final before = snapshot();
       exitCode = 0;
-      generateBrand();
+      runGenerate();
       expect(
         err.lines.last,
         'Brand .: accent: token teal: not a #rrggbb color: "teal"',
@@ -322,7 +359,7 @@ void main() {
       writeBrand();
       final pubspec = File('pubspec.yaml')..writeAsStringSync('name: app\n');
 
-      generateBrand();
+      runGenerate();
 
       expect(pubspec.readAsStringSync(), 'name: app\n');
       expect(out.lines, contains(fontsBlock(Brand.load('.'))));
@@ -330,10 +367,47 @@ void main() {
       expect(exitCode, 0);
     });
 
+    test('a script of the app reads its own brand file', () {
+      writeBrand();
+      final json =
+          jsonDecode(File('brand.json').readAsStringSync())
+              as Map<String, Object?>;
+      json['colors'] = {'highlight': json.remove('accent'), 'chart': 1};
+      File('company.json').writeAsStringSync(jsonEncode(json));
+      File('brand.json').deleteSync();
+      final args = ['--brand', '.', '--out', 'app_brand.dart'];
+      void run(BrandKeyMap keys) => IOOverrides.runZoned(
+        () => generateBrand(args, keys: keys),
+        stdout: () => out,
+        stderr: () => err,
+      );
+      const keys = {BrandKey.accent: 'colors.highlight'};
+
+      run(const BrandKeyMap(fileName: 'company.json', keys: keys));
+      expect(err.lines.single, startsWith('Brand .: colors.chart: not one of'));
+      expect(exitCode, 1);
+      expect(File('app_brand.dart').existsSync(), isFalse);
+
+      exitCode = 0;
+      run(
+        const BrandKeyMap(
+          fileName: 'company.json',
+          keys: keys,
+          ignoredKeys: {'colors.chart'},
+        ),
+      );
+      expect(exitCode, 0);
+      expect(err.lines.last, startsWith('Warning: colors.highlight ('));
+      expect(
+        File('app_brand.dart').readAsStringSync(),
+        contains('Color accent = Color(0xFF00897B)'),
+      );
+    });
+
     test('without fonts, prints nothing to paste', () {
       writeBrand(fonts: false);
 
-      generateBrand();
+      runGenerate();
 
       expect(out.lines.join('\n'), isNot(contains('fonts')));
       expect(
@@ -351,16 +425,16 @@ void main() {
       final updated =
           'name: app\nflutter:\n  fonts:\n${fontsBlock(Brand.load('.'))}\n';
       pubspec.writeAsStringSync(updated.replaceFirst('700', '600'));
-      generateBrand(['--check']);
+      runGenerate(['--check']);
       expect(err.lines, contains('  pubspec.yaml'));
 
-      generateBrand();
+      runGenerate();
 
       expect(pubspec.readAsStringSync(), updated);
       // Up to date, so not touched: a newer file makes pub resolve again.
       final old = DateTime(2020);
       pubspec.setLastModifiedSync(old);
-      generateBrand();
+      runGenerate();
       expect(pubspec.lastModifiedSync(), old);
       expect(out.lines.join('\n'), isNot(contains('paste')));
       expect(check(), isEmpty);
@@ -377,7 +451,7 @@ void main() {
       File('pubspec.yaml').writeAsStringSync(block.split('\n').first);
       final before = snapshot();
 
-      generateBrand();
+      runGenerate();
 
       expect(err.lines.last, contains('pubspec.yaml'));
       expect(exitCode, 1);
@@ -407,7 +481,7 @@ void main() {
 
     test('--check fails on a bad brand, a foreign --out and the contrast', () {
       writeBrand();
-      generateBrand();
+      runGenerate();
       expect(check(['--fail-on-contrast']), isEmpty);
       expect(err.lines.last, contains('--fail-on-contrast'));
       expect(exitCode, 1);

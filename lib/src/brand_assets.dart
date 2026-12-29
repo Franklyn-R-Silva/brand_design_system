@@ -141,6 +141,8 @@ List<String> staleBrandAssets(
   final assets = {
     brand.logoLight,
     brand.logoDark,
+    brand.logoHorizontalDark,
+    ?brand.logoDocument,
     brand.appIcon,
     ...brand.fontFiles,
   };
@@ -192,7 +194,8 @@ List<String> staleBrandAssets(
   String color(BrandKey key) =>
       '"#${brand.colors[key]!.toRadixString(16).padLeft(6, '0').toUpperCase()}"';
   files['flutter_launcher_icons.yaml'] = utf8.encode('''
-$_yamlHeader; edits are overwritten.
+$_yamlHeader or a script
+# that calls it; edits are overwritten.
 flutter_launcher_icons:
   android: ${has('android')}
   ios: ${has('ios')}
@@ -205,14 +208,15 @@ flutter_launcher_icons:
     theme_color: ${color(BrandKey.brand600)}
 ''');
   files['flutter_native_splash.yaml'] = utf8.encode('''
-$_yamlHeader; edits are overwritten.
+$_yamlHeader or a script
+# that calls it; edits are overwritten.
 flutter_native_splash:
-  color: ${color(BrandKey.brand50)}
+  color: ${color(BrandKey.splashBackground)}
   image: ${asset(brand.appIcon)}
-  color_dark: ${color(BrandKey.brand700)}
+  color_dark: ${color(BrandKey.splashBackgroundDark)}
   android_12:
-    color: ${color(BrandKey.brand50)}
-    color_dark: ${color(BrandKey.brand700)}
+    color: ${color(BrandKey.splashBackground)}
+    color_dark: ${color(BrandKey.splashBackgroundDark)}
 ''');
   for (final name in [
     'flutter_launcher_icons.yaml',

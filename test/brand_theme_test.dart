@@ -18,6 +18,10 @@ const _lumen = BrandColors(
   brand700: AppBrand.brand700,
   accent: AppBrand.accent,
   navigationBackground: AppBrand.navigationBackground,
+  navigationActive: AppBrand.navigationActive,
+  navigationHover: AppBrand.navigationHover,
+  splashBackground: AppBrand.splashBackground,
+  splashBackgroundDark: AppBrand.splashBackgroundDark,
 );
 
 const _lumenScales = BrandScales(
@@ -50,6 +54,10 @@ const _other = BrandColors(
   brand700: Color(0xFF000008),
   accent: Color(0xFF000009),
   navigationBackground: Color(0xFF00000A),
+  navigationActive: Color(0xFF00000B),
+  navigationHover: Color(0xFF00000C),
+  splashBackground: Color(0xFF00000D),
+  splashBackgroundDark: Color(0xFF00000E),
 );
 
 const _otherScales = BrandScales(
@@ -81,6 +89,10 @@ List<Color> _all(BrandColors c) => [
   c.brand700,
   c.accent,
   c.navigationBackground,
+  c.navigationActive,
+  c.navigationHover,
+  c.splashBackground,
+  c.splashBackgroundDark,
 ];
 
 List<double> _steps(BrandScales s) => [
@@ -259,6 +271,26 @@ void main() {
     });
   });
 
+  test('BrandColors defaults the navigation items and the splash', () {
+    const colors = BrandColors(
+      brand50: Color(0xFF000001),
+      brand100: Color(0xFF000002),
+      brand200: Color(0xFF000003),
+      brand300: Color(0xFF000004),
+      brand400: Color(0xFF000005),
+      brand500: Color(0xFF000006),
+      brand600: Color(0xFF000007),
+      brand700: Color(0xFF000008),
+      accent: Color(0xFF000009),
+      navigationBackground: Color(0xFF00000A),
+    );
+
+    expect(colors.navigationActive, colors.navigationBackground);
+    expect(colors.navigationHover, colors.navigationBackground);
+    expect(colors.splashBackground, colors.brand50);
+    expect(colors.splashBackgroundDark, colors.brand700);
+  });
+
   test('BrandColors.copyWith replaces only the given colors', () {
     const red = Color(0xFFFF0000);
 
@@ -277,6 +309,10 @@ void main() {
           brand700: _other.brand700,
           accent: _other.accent,
           navigationBackground: _other.navigationBackground,
+          navigationActive: _other.navigationActive,
+          navigationHover: _other.navigationHover,
+          splashBackground: _other.splashBackground,
+          splashBackgroundDark: _other.splashBackgroundDark,
         ),
       ),
       _all(_other),

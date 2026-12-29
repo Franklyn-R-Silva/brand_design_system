@@ -26,8 +26,10 @@ String brandConstants(Brand brand) {
     for (final font in fonts)
       if (!font.italic) 'FontWeight.w${font.weight}',
   ].join(', ');
+  final logoDocument = brand.logoDocument;
   final out = StringBuffer('''
-$generatedHeader; edits are overwritten.
+$generatedHeader or a script
+// that calls it; edits are overwritten.
 // dart format off
 // ignore_for_file: type=lint
 import 'dart:ui' show Color, FontWeight;
@@ -61,6 +63,8 @@ abstract final class AppBrand {
 
   static const String logoLight = ${asset(brand.logoLight)};
   static const String logoDark = ${asset(brand.logoDark)};
+  static const String logoHorizontalDark = ${asset(brand.logoHorizontalDark)};
+  static const String? logoDocument = ${logoDocument == null ? null : asset(logoDocument)};
   static const String appIcon = ${asset(brand.appIcon)};
   static const List<String> fonts = [${brand.fontFiles.map(asset).join(', ')}];
 
@@ -77,19 +81,30 @@ abstract final class AppBrand {
 /// leaves white text below [minTextContrast].
 ///
 /// `brand50` to `brand500` are not checked: the light end of a scale fails
-/// against white by design.
-List<String> contrastWarnings(Brand brand) => [
-  for (final key in const [
+/// against white by design. `navigationActive` and `navigationHover` are only
+/// checked when they differ from `navigationBackground`, their default. Each
+/// color is named as [keys] has it.
+List<String> contrastWarnings(
+  Brand brand, {
+  BrandKeyMap keys = const BrandKeyMap(),
+}) => [
+  for (final key in [
     BrandKey.brand600,
     BrandKey.brand700,
     BrandKey.accent,
     BrandKey.navigationBackground,
+    for (final item in const [
+      BrandKey.navigationActive,
+      BrandKey.navigationHover,
+    ])
+      if (brand.colors[item] != brand.colors[BrandKey.navigationBackground])
+        item,
   ])
     if (contrastRatio(brand.colors[key]!, 0xFFFFFF) case final ratio
         when ratio < minTextContrast)
       // Rounded down, so 4.499 never reads as 4.5. Where white fails, black
       // passes: see readableTextOn.
-      'Warning: ${key.name} (#${_hex(brand.colors[key]!)}): white text has a '
+      'Warning: ${keys[key]} (#${_hex(brand.colors[key]!)}): white text has a '
           'contrast of ${((ratio * 100).floor() / 100).toStringAsFixed(2)}:1, '
           'below WCAG AA ($minTextContrast:1). Use black text.',
 ];
