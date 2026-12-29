@@ -17,6 +17,9 @@ run the generator once after updating, or `--check` fails in CI.
 
 - A key in `ignoredKeys` is no longer read when it has the name of a key the
   package knows, such as an app's own `logoSymbol` (#57).
+- In `web/index.html`, the generator leaves alone an image of the app that is
+  also called `loading_logo`, in `assets/` or in a folder of `web/` with a space
+  or an accent (#64).
 
 ## 0.3.0
 

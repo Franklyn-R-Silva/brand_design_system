@@ -215,9 +215,14 @@ flutter_native_splash:
         '<img src="my_loading_logo.png"><img src="loading_logo_old.png">\n'
         '<img src="images/loading_logo.png">'
         '<img src="https://cdn.example.com/loading_logo.png">'
+        '<img src="assets/assets/images/loading_logo.png">'
+        '<img src="my%20c%C3%B3pias/loading_logo.png"><img src="50%/loading_logo.png">'
         '<script>loading_logo.remove()</script>';
-    // The app's own image, which only shares the name.
-    File('$app/web/images/loading_logo.png').createSync(recursive: true);
+    // The app's own images, which only share the name. The ones in assets/ are
+    // not in web/: Flutter puts them there in the build.
+    for (final folder in ['images', 'my cópias', '50%']) {
+      File('$app/web/$folder/loading_logo.png').createSync(recursive: true);
+    }
     final index = File('$app/web/index.html')
       ..writeAsBytesSync(latin1.encode(page));
     final brand = writeBrand();
