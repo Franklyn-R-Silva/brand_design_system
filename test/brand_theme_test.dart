@@ -38,6 +38,38 @@ const _lumenScales = BrandScales(
   elevationLevel5: AppBrand.elevationLevel5,
 );
 
+// A different color in each role, so a mix-up between two of them shows.
+const _other = BrandColors(
+  brand50: Color(0xFF000001),
+  brand100: Color(0xFF000002),
+  brand200: Color(0xFF000003),
+  brand300: Color(0xFF000004),
+  brand400: Color(0xFF000005),
+  brand500: Color(0xFF000006),
+  brand600: Color(0xFF000007),
+  brand700: Color(0xFF000008),
+  accent: Color(0xFF000009),
+  navigationBackground: Color(0xFF00000A),
+);
+
+const _otherScales = BrandScales(
+  spacingExtraSmall: 100,
+  spacingSmall: 101,
+  spacingMedium: 102,
+  spacingLarge: 103,
+  spacingExtraLarge: 104,
+  radiusExtraSmall: 105,
+  radiusSmall: 106,
+  radiusMedium: 107,
+  radiusLarge: 108,
+  radiusExtraLarge: 109,
+  elevationLevel1: 110,
+  elevationLevel2: 111,
+  elevationLevel3: 112,
+  elevationLevel4: 113,
+  elevationLevel5: 114,
+);
+
 List<Color> _all(BrandColors c) => [
   c.brand50,
   c.brand100,
@@ -94,6 +126,24 @@ void main() {
     expect(theme.colorScheme.secondary, AppBrand.accent);
     expect(theme.colorScheme.onSecondary, const Color(0xFF000000));
     expect(theme.extension<BrandColors>(), same(_lumen));
+  });
+
+  test('takes the other roles from brand600 and the text from each color', () {
+    const navy = Color(0xFF1A237E);
+    for (final build in [BrandTheme.light, BrandTheme.dark]) {
+      final scheme = build(_lumen).colorScheme;
+      final seeded = ColorScheme.fromSeed(
+        seedColor: AppBrand.brand600,
+        brightness: scheme.brightness,
+      );
+      expect(scheme.surface, seeded.surface);
+      expect(scheme.tertiary, seeded.tertiary);
+      // White on the accent, while the text on the primary stays black.
+      expect(
+        build(_lumen.copyWith(accent: navy)).colorScheme.onSecondary,
+        const Color(0xFFFFFFFF),
+      );
+    }
   });
 
   test(
@@ -165,7 +215,11 @@ void main() {
       tester,
     ) async {
       for (final build in [BrandTheme.light, BrandTheme.dark]) {
-        final text = await shown(tester, build(_lumen, textTheme: textTheme()));
+        final theme = build(_lumen, textTheme: textTheme());
+        for (final style in titles(theme.primaryTextTheme)) {
+          expect(style!.fontFamily, 'BrandTitle');
+        }
+        final text = await shown(tester, theme);
         final plain = await shown(tester, build(_lumen));
 
         for (final style in titles(text)) {
@@ -210,27 +264,31 @@ void main() {
 
     expect(_all(_lumen.copyWith()), _all(_lumen));
     expect(_all(_lumen.copyWith(accent: red)), [..._all(_lumen)]..[8] = red);
+    expect(
+      _all(
+        _lumen.copyWith(
+          brand50: _other.brand50,
+          brand100: _other.brand100,
+          brand200: _other.brand200,
+          brand300: _other.brand300,
+          brand400: _other.brand400,
+          brand500: _other.brand500,
+          brand600: _other.brand600,
+          brand700: _other.brand700,
+          accent: _other.accent,
+          navigationBackground: _other.navigationBackground,
+        ),
+      ),
+      _all(_other),
+    );
   });
 
   test('BrandColors.lerp goes from one brand to the other', () {
-    const black = Color(0xFF000000);
-    const other = BrandColors(
-      brand50: black,
-      brand100: black,
-      brand200: black,
-      brand300: black,
-      brand400: black,
-      brand500: black,
-      brand600: black,
-      brand700: black,
-      accent: black,
-      navigationBackground: black,
-    );
-
-    expect(_all(_lumen.lerp(other, 0)), _all(_lumen));
-    expect(_all(_lumen.lerp(other, 1)), _all(other));
-    expect(_all(_lumen.lerp(other, 0.5)), [
-      for (final color in _all(_lumen)) Color.lerp(color, black, 0.5),
+    expect(_all(_lumen.lerp(_other, 0)), _all(_lumen));
+    expect(_all(_lumen.lerp(_other, 1)), _all(_other));
+    expect(_all(_lumen.lerp(_other, 0.5)), [
+      for (final (i, color) in _all(_lumen).indexed)
+        Color.lerp(color, _all(_other)[i], 0.5),
     ]);
     expect(_lumen.lerp(null, 0.5), same(_lumen));
   });
@@ -251,30 +309,34 @@ void main() {
       _steps(_lumenScales.copyWith(radiusMedium: 99)),
       [...steps]..[7] = 99,
     );
+    expect(
+      _steps(
+        _lumenScales.copyWith(
+          spacingExtraSmall: _otherScales.spacingExtraSmall,
+          spacingSmall: _otherScales.spacingSmall,
+          spacingMedium: _otherScales.spacingMedium,
+          spacingLarge: _otherScales.spacingLarge,
+          spacingExtraLarge: _otherScales.spacingExtraLarge,
+          radiusExtraSmall: _otherScales.radiusExtraSmall,
+          radiusSmall: _otherScales.radiusSmall,
+          radiusMedium: _otherScales.radiusMedium,
+          radiusLarge: _otherScales.radiusLarge,
+          radiusExtraLarge: _otherScales.radiusExtraLarge,
+          elevationLevel1: _otherScales.elevationLevel1,
+          elevationLevel2: _otherScales.elevationLevel2,
+          elevationLevel3: _otherScales.elevationLevel3,
+          elevationLevel4: _otherScales.elevationLevel4,
+          elevationLevel5: _otherScales.elevationLevel5,
+        ),
+      ),
+      _steps(_otherScales),
+    );
   });
 
   test('BrandScales.lerp goes from one brand to the other', () {
-    const other = BrandScales(
-      spacingExtraSmall: 100,
-      spacingSmall: 101,
-      spacingMedium: 102,
-      spacingLarge: 103,
-      spacingExtraLarge: 104,
-      radiusExtraSmall: 105,
-      radiusSmall: 106,
-      radiusMedium: 107,
-      radiusLarge: 108,
-      radiusExtraLarge: 109,
-      elevationLevel1: 110,
-      elevationLevel2: 111,
-      elevationLevel3: 112,
-      elevationLevel4: 113,
-      elevationLevel5: 114,
-    );
-
-    expect(_steps(_lumenScales.lerp(other, 0)), _steps(_lumenScales));
-    expect(_steps(_lumenScales.lerp(other, 1)), _steps(other));
-    expect(_steps(_lumenScales.lerp(other, 0.5)), [
+    expect(_steps(_lumenScales.lerp(_otherScales, 0)), _steps(_lumenScales));
+    expect(_steps(_lumenScales.lerp(_otherScales, 1)), _steps(_otherScales));
+    expect(_steps(_lumenScales.lerp(_otherScales, 0.5)), [
       for (final (i, step) in _steps(_lumenScales).indexed)
         (step + 100 + i) / 2,
     ]);

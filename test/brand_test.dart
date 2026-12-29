@@ -239,6 +239,12 @@ void main() {
         ],
         '[0].italic',
       ),
+      (
+        [
+          {...regular, 'wieght': 700},
+        ],
+        '[0].wieght',
+      ),
       // The same weight and style twice.
       (
         [
@@ -265,6 +271,20 @@ void main() {
         );
       }
     }
+  });
+
+  test('rejects an unknown key, such as a mistyped optional one', () {
+    expect(
+      () => read({...minimal(), 'navigationBackgruond': '#FFFFFF'}),
+      failsOn('navigationBackgruond'),
+    );
+    expect(
+      () => read({
+        ...minimal(),
+        'fonts': {'titel': <Object?>[]},
+      }),
+      failsOn('fonts.titel'),
+    );
   });
 
   test('fills the optional keys with their defaults', () {

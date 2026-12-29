@@ -159,16 +159,32 @@ class Brand {
   /// Validates [json], a brand file of the folder [dir], read with [keys].
   ///
   /// Throws a [BrandException] that names the wrong key when a required key
-  /// is missing or empty, a color is neither `#rrggbb` nor a reference to an
-  /// opaque color in the tokens file, that file is not a JSON object, a file it
-  /// names is not in [dir], a font family repeats a weight and style or has no
-  /// upright file, or a step of a scale is unknown or not a number from 0 up.
+  /// is missing or empty, a key is unknown, a color is neither `#rrggbb` nor a
+  /// reference to an opaque color in the tokens file, that file is not a JSON
+  /// object, a file it names is not in [dir], a font family repeats a weight and
+  /// style or has no upright file, or a step of a scale is not a number from 0
+  /// up.
   /// Optional keys that are missing or empty get their default.
   factory Brand.fromJson(
     Map<String, Object?> json, {
     required String dir,
     BrandKeyMap keys = const BrandKeyMap(),
   }) {
+    // Optional keys have defaults, so nothing else would reveal a typo.
+    void checkKeys(
+      Map<String, Object?> object,
+      Iterable<String> known, {
+      String prefix = '',
+    }) {
+      for (final key in object.keys) {
+        if (!known.contains(key)) {
+          throw BrandException('$prefix$key', 'not one of ${known.join(', ')}');
+        }
+      }
+    }
+
+    checkKeys(json, [r'$schema', for (final key in BrandKey.values) keys[key]]);
+
     String? optional(BrandKey key) {
       final value = json[keys[key]];
       if (value == null) return null;
@@ -257,6 +273,7 @@ class Brand {
     if (fonts is! Map<String, Object?>) {
       throw BrandException(fontsKey, 'not an object with "title" and "body"');
     }
+    checkKeys(fonts, const ['title', 'body'], prefix: '$fontsKey.');
     List<BrandFont> family(String role) {
       final key = '$fontsKey.$role';
       final entries = fonts[role] ?? const <Object?>[];
@@ -269,6 +286,11 @@ class Brand {
         if (entry is! Map<String, Object?>) {
           throw BrandException(entryKey, 'not an object with a "file"');
         }
+        checkKeys(entry, const [
+          'file',
+          'weight',
+          'italic',
+        ], prefix: '$entryKey.');
         final path = entry['file'];
         if (path is! String || path.trim().isEmpty) {
           throw BrandException('$entryKey.file', 'not a file path');
@@ -313,15 +335,7 @@ class Brand {
       if (steps is! Map<String, Object?>) {
         throw BrandException(keys[key], 'not an object with numbers');
       }
-      // Every step has a default, so nothing else would reveal a typo.
-      for (final name in steps.keys) {
-        if (!defaults.containsKey(name)) {
-          throw BrandException(
-            '${keys[key]}.$name',
-            'not one of ${defaults.keys.join(', ')}',
-          );
-        }
-      }
+      checkKeys(steps, defaults.keys, prefix: '${keys[key]}.');
       double step(String name, double defaultValue) {
         final value = steps[name] ?? defaultValue;
         // JSON's 1e999 is read as infinity.

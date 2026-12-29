@@ -155,7 +155,9 @@ The command:
   `web/` folder, for `web/index.html` to show while the app loads;
 - writes `flutter_launcher_icons.yaml` (icon, web favicon on `brand600`) and
   `flutter_native_splash.yaml` (the icon on `brand50`, and on `brand700` in
-  dark mode), which those two tools read on their own;
+  dark mode), which those two tools read on their own. The Android and iOS
+  icons are on only if the app has an `android/` or `ios/` folder. If the app
+  already has its own version of one of these files, the command refuses to run;
 - writes the `--out` file with one class, `AppBrand`: every color as a
   `const Color`, the text color that reads on each (`onBrand50` to `onBrand700`,
   `onAccent` and `onNavigationBackground`, black or white), every step of the
@@ -203,8 +205,8 @@ It does not check the icons and splash screens that `flutter_launcher_icons` and
 `flutter_native_splash` write.
 
 A bad brand (a missing key, a color that is not `#rrggbb`, a token or a file that
-does not exist, a path that leaves the brand folder, a negative radius or an
-unknown step of a scale) fails with the key that is wrong, such as `accent`,
+does not exist, a path that leaves the brand folder, a negative radius, or an
+unknown key or step of a scale) fails with the key that is wrong, such as `accent`,
 `fonts.title[1].weight` or `radius.medium`, and writes nothing.
 
 ### Take the colors from design tokens

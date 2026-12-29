@@ -89,7 +89,7 @@ void main() {
       await pump(tester, brightness, light: 'light.png', dark: 'dark.png');
 
       expect(assets.read, ['$name.png']);
-      expect(find.byType(Image), findsOneWidget);
+      expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
       expect(tester.getSize(find.byType(BrandLogo)).height, 50);
       expect(find.bySemanticsLabel('Lumen Bakery'), findsOneWidget);
     });
