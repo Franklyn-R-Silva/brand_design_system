@@ -87,6 +87,14 @@ enum BrandKey {
   /// these, and to no logo when it is not.
   logoDocument,
 
+  /// The symbol of the logo alone, such as for a loading animation, a collapsed
+  /// menu or an avatar, relative to the brand folder. Defaults to none.
+  logoSymbol,
+
+  /// The symbol for dark backgrounds, relative to the brand folder. Defaults to
+  /// [logoSymbol].
+  logoSymbolDark,
+
   /// The launcher icon, a square `.png` relative to the brand folder, as
   /// `flutter_launcher_icons` needs. Required.
   appIcon,
@@ -235,6 +243,8 @@ class Brand {
     required this.logoDark,
     required this.logoHorizontalDark,
     required this.logoDocument,
+    required this.logoSymbol,
+    required this.logoSymbolDark,
     required this.appIcon,
     required this.appIconForeground,
     required this.appIconBackground,
@@ -321,6 +331,10 @@ class Brand {
     checkKeys(json, const [r'$schema']);
 
     Object? valueAt(Map<String, Object?> object, String path) {
+      // The app's own key may have the name of a key the package reads.
+      if (identical(object, json) && keys.ignoredKeys.contains(path)) {
+        return null;
+      }
       Object? value = object;
       for (final key in path.split('.')) {
         value = value is Map<String, Object?> ? value[key] : null;
@@ -431,6 +445,8 @@ class Brand {
         'not a .png or .jpg: $logoDocument',
       );
     }
+    final logoSymbol = optional(BrandKey.logoSymbol);
+    final logoSymbolDark = optional(BrandKey.logoSymbolDark);
     final webLoadingLogo = optional(BrandKey.webLoadingLogo);
     String png(BrandKey key, String path) {
       if (!path.toLowerCase().endsWith('.png')) {
@@ -538,6 +554,9 @@ class Brand {
     final dark = logoDark == null
         ? logoLight
         : file(keys[BrandKey.logoDark], logoDark);
+    final symbol = logoSymbol == null
+        ? null
+        : file(keys[BrandKey.logoSymbol], logoSymbol);
 
     return Brand._(
       id: required(BrandKey.id),
@@ -555,6 +574,10 @@ class Brand {
           : _documentImage.hasMatch(logoLight)
           ? logoLight
           : null,
+      logoSymbol: symbol,
+      logoSymbolDark: logoSymbolDark == null
+          ? symbol
+          : file(keys[BrandKey.logoSymbolDark], logoSymbolDark),
       appIcon: appIcon,
       appIconForeground: appIconForeground == null
           ? appIcon
@@ -673,6 +696,14 @@ class Brand {
   /// The logo for documents, a `.png` or `.jpg` relative to the brand folder,
   /// or null when the brand has none.
   final String? logoDocument;
+
+  /// The symbol of the logo alone, relative to the brand folder, or null when
+  /// the brand has none.
+  final String? logoSymbol;
+
+  /// The symbol for dark backgrounds, relative to the brand folder, or null
+  /// when the brand has none.
+  final String? logoSymbolDark;
 
   /// The launcher icon, a `.png` relative to the brand folder.
   final String appIcon;

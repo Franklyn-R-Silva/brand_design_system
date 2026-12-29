@@ -137,6 +137,8 @@ These keys are optional:
 | `logoDark` | The logo for dark backgrounds | `logoLight` |
 | `logoHorizontalDark` | The horizontal logo for dark backgrounds, such as a menu's header | `logoDark` |
 | `logoDocument` | The logo for documents, such as a PDF: a `.png` or `.jpg` | `logoLight` if it is one of these, or no logo |
+| `logoSymbol` | The symbol of the logo alone, such as for a loading animation, a collapsed menu or an avatar | None: `null` in `AppBrand` |
+| `logoSymbolDark` | The symbol for dark backgrounds | `logoSymbol` |
 | `appIconForeground`, `appIconBackground` | The [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) of Android 8 and newer: a square `.png` with a transparent background, and a color | `appIcon` and `brand50` |
 | `splashImage` | The splash image, a `.png`, except on Android 12 and newer | `appIcon` |
 | `splashImageAndroid12` | The splash image of Android 12 and newer, which crop it to a circle: a 1152x1152 `.png` with the content inside a 768-pixel circle | None: Android shows the launcher icon |
@@ -507,6 +509,40 @@ MaterialApp(
   dark), its container (`brand100`, `brand700`) and the secondary color
   (`accent`), with black or white text on each, whichever is easier to read.
   Material derives the rest from `brand600`.
+- Material also writes text in the primary color, such as the label of a
+  `TextButton`. A primary or secondary color below WCAG AA (4.5:1) on any of the
+  theme's surface containers is darkened in the light theme and lightened in the
+  dark one, only until it passes. `BrandColors` and `AppBrand` keep the exact
+  color.
+- The adjusted color also fills widgets such as `FilledButton`. For text on
+  `colorScheme.primary` or `secondary`, use `colorScheme.onPrimary` or
+  `onSecondary`: `AppBrand.onBrand600` and `AppBrand.onAccent` are only for
+  `AppBrand.brand600` and `AppBrand.accent`. To fill the buttons with the exact
+  brand color, `FilledButton.tonal` included, set their theme:
+
+  ```dart
+  theme.copyWith(
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppBrand.brand600,
+        foregroundColor: AppBrand.onBrand600,
+      ),
+    ),
+  )
+  ```
+
+- `navigationColors: true`, in `BrandTheme.light` and `BrandTheme.dark`, gives
+  `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
+  `navigationBackground` and, behind the selected item, `navigationActive`, with
+  black or white icons and labels. A brand without `navigationActive` gets a
+  tint of the background there. `navigationHover` shows only in the
+  `NavigationBar`, also over the selected item, and only when the icons stay
+  readable on it: Material has no hover color for the other two. Your own widgets
+  inside them, such as a drawer's header, keep their colors. So does a disabled
+  `NavigationRail` destination, whose gray can be hard to read on the brand's
+  background, and a rail with `useIndicator: false` needs its own
+  `selectedIconTheme`. Without the option, all three keep the colors that
+  Material derives from `brand600`.
 - `BrandTheme.textTheme` puts the title family in the display, headline and title
   styles and the body family in the body and label styles, at Material's sizes.
   Each style gets the weight closest to Material's that the family has (the

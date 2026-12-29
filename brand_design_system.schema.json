@@ -132,6 +132,14 @@
       "pattern": "(^|\\.([pP][nN][gG]|[jJ][pP][eE]?[gG]))\\s*$",
       "description": "The logo for documents, such as a PDF: a `.png`, `.jpg` or `.jpeg`, as a path relative to the brand folder. Defaults to `logoLight` when it is one of these, and to no logo when it is not."
     },
+    "logoSymbol": {
+      "type": ["string", "null"],
+      "description": "The symbol of the logo alone, such as for a loading animation, a collapsed menu or an avatar, a file path relative to the brand folder. Defaults to none."
+    },
+    "logoSymbolDark": {
+      "type": ["string", "null"],
+      "description": "The symbol for dark backgrounds, a file path relative to the brand folder. Defaults to `logoSymbol`."
+    },
     "appIcon": {
       "type": "string",
       "pattern": "\\.[pP][nN][gG]\\s*$",

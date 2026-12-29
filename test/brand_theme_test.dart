@@ -1,8 +1,10 @@
 import 'package:brand_design_system/brand_design_system.dart';
+import 'package:brand_design_system/src/contrast.dart';
 // shortcut: Flutter 3.50 deprecates this import for package:material_ui,
 // which Flutter 3.32 (the minimum) lacks; switch when the minimum ships it.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'goldens/app_brand.dart';
@@ -115,33 +117,94 @@ List<double> _steps(BrandScales s) => [
 
 void main() {
   test('the light theme uses the brand colors and carries them', () {
-    final theme = BrandTheme.light(_lumen);
+    // Dark enough to read on every surface, so the theme keeps them.
+    const brown = Color(0xFF8A3F00);
+    const teal = Color(0xFF00695C);
+    final colors = _lumen.copyWith(brand600: brown, accent: teal);
+    final theme = BrandTheme.light(colors);
 
     expect(theme.brightness, Brightness.light);
-    expect(theme.colorScheme.primary, AppBrand.brand600);
-    expect(theme.colorScheme.onPrimary, const Color(0xFF000000));
+    expect(theme.colorScheme.primary, brown);
+    expect(theme.colorScheme.onPrimary, const Color(0xFFFFFFFF));
     expect(theme.colorScheme.primaryContainer, AppBrand.brand100);
     expect(theme.colorScheme.onPrimaryContainer, const Color(0xFF000000));
-    expect(theme.colorScheme.secondary, AppBrand.accent);
-    expect(theme.colorScheme.onSecondary, const Color(0xFF000000));
-    expect(theme.extension<BrandColors>(), same(_lumen));
+    expect(theme.colorScheme.secondary, teal);
+    expect(theme.colorScheme.onSecondary, const Color(0xFFFFFFFF));
+    expect(theme.extension<BrandColors>(), same(colors));
   });
 
   test('the dark theme uses the brand colors and carries them', () {
-    final theme = BrandTheme.dark(_lumen);
+    // Light enough to read on every surface, so the theme keeps it.
+    const teal = Color(0xFF4DB6AC);
+    final colors = _lumen.copyWith(accent: teal);
+    final theme = BrandTheme.dark(colors);
 
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.primary, AppBrand.brand300);
     expect(theme.colorScheme.onPrimary, const Color(0xFF000000));
     expect(theme.colorScheme.primaryContainer, AppBrand.brand700);
     expect(theme.colorScheme.onPrimaryContainer, const Color(0xFFFFFFFF));
-    expect(theme.colorScheme.secondary, AppBrand.accent);
+    expect(theme.colorScheme.secondary, teal);
     expect(theme.colorScheme.onSecondary, const Color(0xFF000000));
-    expect(theme.extension<BrandColors>(), same(_lumen));
+    expect(theme.extension<BrandColors>(), same(colors));
   });
 
-  test('takes the other roles from brand600 and the text from each color', () {
-    const navy = Color(0xFF1A237E);
+  test('text in the primary and secondary colors reads on every surface', () {
+    final yellow = _lumen.copyWith(
+      brand600: const Color(0xFFFDD835),
+      accent: const Color(0xFFFDD835),
+    );
+    final navy = _lumen.copyWith(
+      brand300: const Color(0xFF1A237E),
+      accent: const Color(0xFF1A237E),
+    );
+    for (final colors in [_lumen, yellow, navy]) {
+      for (final build in [BrandTheme.light, BrandTheme.dark]) {
+        final theme = build(colors);
+        final scheme = theme.colorScheme;
+        for (final (text, background) in [
+          for (final surface in [
+            scheme.surface,
+            scheme.surfaceContainerLowest,
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainerHighest,
+          ]) ...[(scheme.primary, surface), (scheme.secondary, surface)],
+          (scheme.onPrimary, scheme.primary),
+          (scheme.onSecondary, scheme.secondary),
+        ]) {
+          expect(
+            contrastRatio(text.toARGB32(), background.toARGB32()),
+            greaterThanOrEqualTo(minTextContrast),
+            reason: '${scheme.brightness}: $text on $background',
+          );
+        }
+        expect(theme.extension<BrandColors>(), same(colors));
+      }
+    }
+  });
+
+  test('a color that does not read changes only until it does', () {
+    const yellow = Color(0xFFFDD835);
+    final scheme = BrandTheme.light(
+      _lumen.copyWith(brand600: yellow),
+    ).colorScheme;
+
+    expect(
+      contrastRatio(
+        scheme.primary.toARGB32(),
+        scheme.surfaceContainerHighest.toARGB32(),
+      ),
+      inInclusiveRange(minTextContrast, 4.7),
+    );
+    expect(
+      HSVColor.fromColor(scheme.primary).hue,
+      closeTo(HSVColor.fromColor(yellow).hue, 1),
+    );
+  });
+
+  test('takes the other roles from brand600', () {
     for (final build in [BrandTheme.light, BrandTheme.dark]) {
       final scheme = build(_lumen).colorScheme;
       final seeded = ColorScheme.fromSeed(
@@ -150,11 +213,6 @@ void main() {
       );
       expect(scheme.surface, seeded.surface);
       expect(scheme.tertiary, seeded.tertiary);
-      // White on the accent, while the text on the primary stays black.
-      expect(
-        build(_lumen.copyWith(accent: navy)).colorScheme.onSecondary,
-        const Color(0xFFFFFFFF),
-      );
     }
   });
 
@@ -173,6 +231,154 @@ void main() {
       }
     },
   );
+
+  group('navigationColors', () {
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    // White text on the background, black on the selected item.
+    final colors = _lumen.copyWith(navigationActive: AppBrand.brand50);
+
+    Color? background(WidgetTester tester, Type type) => tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(type),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color;
+    TextStyle text(WidgetTester tester, String label) =>
+        tester.renderObject<RenderParagraph>(find.text(label)).text.style!;
+    Color? icon(WidgetTester tester, IconData data) =>
+        IconTheme.of(tester.element(find.byIcon(data))).color;
+
+    Widget bar() => NavigationBar(
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+        NavigationDestination(icon: Icon(Icons.person), label: 'Account'),
+        NavigationDestination(
+          icon: Icon(Icons.lock),
+          label: 'Admin',
+          enabled: false,
+        ),
+      ],
+    );
+    Widget rail() => NavigationRail(
+      selectedIndex: 0,
+      labelType: NavigationRailLabelType.all,
+      destinations: const [
+        NavigationRailDestination(icon: Icon(Icons.home), label: Text('Home')),
+        NavigationRailDestination(
+          icon: Icon(Icons.person),
+          label: Text('Account'),
+        ),
+      ],
+    );
+    Widget drawer() => const NavigationDrawer(
+      children: [
+        NavigationDrawerDestination(
+          icon: Icon(Icons.home),
+          label: Text('Home'),
+        ),
+        NavigationDrawerDestination(
+          icon: Icon(Icons.person),
+          label: Text('Account'),
+        ),
+      ],
+    );
+
+    for (final (type, build, selectedLabel) in [
+      (NavigationBar, bar, white),
+      (NavigationRail, rail, white),
+      (NavigationDrawer, drawer, black),
+    ]) {
+      testWidgets('colors the $type and keeps its text size', (tester) async {
+        Future<void> pump(ThemeData theme) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: Row(children: [Flexible(child: build())]),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        for (final brandTheme in [BrandTheme.light, BrandTheme.dark]) {
+          await pump(brandTheme(colors));
+          expect(
+            background(tester, type),
+            isNot(AppBrand.navigationBackground),
+          );
+          final plain = text(tester, 'Home');
+
+          await pump(brandTheme(colors, navigationColors: true));
+          expect(background(tester, type), AppBrand.navigationBackground);
+          final indicator = tester.widget<NavigationIndicator>(
+            find.byType(NavigationIndicator).first,
+          );
+          expect(indicator.color, AppBrand.brand50);
+          expect(icon(tester, Icons.home), black);
+          expect(icon(tester, Icons.person), white);
+          expect(text(tester, 'Account').color, white);
+          expect(text(tester, 'Home'), plain.copyWith(color: selectedLabel));
+          if (type == NavigationBar) {
+            expect(icon(tester, Icons.lock), white.withValues(alpha: 0.38));
+            expect(text(tester, 'Admin').color, icon(tester, Icons.lock));
+          }
+        }
+      });
+    }
+
+    test('marks the selected item when the brand sets no active color', () {
+      for (final background in [AppBrand.navigationBackground, white]) {
+        final theme = BrandTheme.light(
+          _lumen.copyWith(
+            navigationBackground: background,
+            navigationActive: background,
+          ),
+          navigationColors: true,
+        );
+        final indicator = theme.navigationBarTheme.indicatorColor!;
+        expect(indicator, isNot(background));
+        expect(indicator.a, 1);
+        expect(theme.navigationRailTheme.indicatorColor, indicator);
+        expect(theme.navigationDrawerTheme.indicatorColor, indicator);
+      }
+    });
+
+    test('shows the hover color only when the icons are readable on it', () {
+      Color? overlay(BrandColors colors, Set<WidgetState> states) =>
+          BrandTheme.light(
+            colors,
+            navigationColors: true,
+          ).navigationBarTheme.overlayColor!.resolve(states);
+      Color? hover(BrandColors colors) =>
+          overlay(colors, {WidgetState.hovered});
+      final tint = white.withValues(alpha: 0.08);
+
+      expect(hover(_lumen), AppBrand.navigationHover);
+      // The selected icon is black, unreadable on the dark hover color.
+      expect(hover(colors), tint);
+      // The other icons are white, unreadable on a light one.
+      expect(hover(_lumen.copyWith(navigationHover: white)), tint);
+      // Not set by the brand.
+      expect(
+        hover(_lumen.copyWith(navigationHover: AppBrand.navigationBackground)),
+        tint,
+      );
+
+      // Keyboard focus and a press show on the brand's background too.
+      final strong = white.withValues(alpha: 0.1);
+      expect(overlay(_lumen, {WidgetState.focused}), strong);
+      expect(
+        overlay(_lumen, {WidgetState.hovered, WidgetState.pressed}),
+        strong,
+      );
+    });
+  });
 
   group('BrandTheme.textTheme', () {
     TextTheme textTheme({

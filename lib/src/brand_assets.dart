@@ -26,18 +26,28 @@ final _loadingLogoName = RegExp(
   caseSensitive: false,
 );
 
-/// [html] with the loading logo it names changed to [name]. A file of the same
-/// name on another host, or in a subfolder of [web], is not the brand's.
+final _percentCode = RegExp('%([0-9a-fA-F]{2})');
+
+/// [html], read as Latin-1, with the loading logo it names changed to [name]. A
+/// file of the same name on another host, in the `assets` folder that Flutter
+/// adds in the build, or in a subfolder of [web], is not the brand's.
 String _nameLoadingLogo(String html, String name, {required String web}) =>
     html.replaceAllMapped(_loadingLogoName, (match) {
       var start = match.start;
       while (start > 0 && !' \t\r\n"\'`()<>=,'.contains(html[start - 1])) {
         start--;
       }
-      final path = html.substring(start, match.start);
+      final bytes = html
+          .substring(start, match.start)
+          .replaceAllMapped(
+            _percentCode,
+            (code) => String.fromCharCode(int.parse(code[1]!, radix: 16)),
+          );
+      final path = utf8.decode(latin1.encode(bytes), allowMalformed: true);
       final folders = path.split('/').where((s) => s.isNotEmpty && s != '.');
       final other =
           path.contains('//') ||
+          folders.contains('assets') ||
           folders.isNotEmpty &&
               File('$web/${folders.join('/')}/${match[0]}').existsSync();
       return other ? match[0]! : name;
@@ -236,6 +246,8 @@ List<String> staleBrandAssets(
     brand.logoDark,
     brand.logoHorizontalDark,
     ?brand.logoDocument,
+    ?brand.logoSymbol,
+    ?brand.logoSymbolDark,
     brand.appIcon,
     brand.appIconForeground,
     brand.splashImage,
