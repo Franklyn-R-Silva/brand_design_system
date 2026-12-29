@@ -47,6 +47,7 @@ const catalogBrands = [
       brand700: Color(0xFF8A3F00),
       accent: Color(0xFF00897B),
       navigationBackground: Color(0xFF8A3F00),
+      navigationActive: Color(0xFFFFF4E5),
     ),
     logoLight: 'assets/logos/lumen_light.svg',
     logoDark: 'assets/logos/lumen_dark.svg',
@@ -64,6 +65,7 @@ const catalogBrands = [
       brand700: Color(0xFF0B4A2D),
       accent: Color(0xFFB3436B),
       navigationBackground: Color(0xFF0B4A2D),
+      navigationActive: Color(0xFFE8F5EE),
     ),
     scales: BrandScales(
       radiusExtraSmall: 0,

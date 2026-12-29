@@ -2,6 +2,25 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## Unreleased
+
+### New features
+
+- `BrandTheme.light` and `BrandTheme.dark` take `navigationColors: true`, which
+  gives `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
+  navigation colors. Off by default (#52).
+
+### Fixes
+
+- `BrandTheme` darkens (light theme) or lightens (dark theme) a primary or
+  secondary color below 4.5:1 on the surfaces, only until it passes, so button
+  labels stay readable. It also fills widgets such as `FilledButton`: for text on
+  it, use `colorScheme.onPrimary` or `onSecondary`, not `AppBrand.onBrand600` or
+  `onAccent`. The README shows how to keep the exact color on the buttons (#51).
+- In `web/index.html`, the generator leaves alone an image of the app that is
+  also called `loading_logo`, in `assets/` or in a folder of `web/` with a space
+  or an accent (#64).
+
 ## 0.3.0
 
 A valid `brand.json` from 0.2.0 is read the same. The generated files change, so
