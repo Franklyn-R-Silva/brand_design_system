@@ -449,6 +449,21 @@ void main() {
       expect(Directory('assets/brand').existsSync(), isFalse);
     });
 
+    test("an icon yaml is the app's own", () {
+      writeBrand();
+      final yaml = File('${dir.path}/flutter_launcher_icons.yaml')
+        ..writeAsStringSync('# mine');
+      final old = Directory.current;
+      Directory.current = dir;
+      addTearDown(() => Directory.current = old);
+
+      generate.main(['--brand', '.', '--out', 'gen/app_brand.dart']);
+
+      expect(exitCode, 1);
+      expect(yaml.readAsStringSync(), '# mine');
+      expect(Directory('${dir.path}/gen').existsSync(), isFalse);
+    });
+
     test('--out cannot be written', () {
       writeBrand();
       Directory('${dir.path}/folder.dart').createSync();

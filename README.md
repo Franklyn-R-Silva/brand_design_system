@@ -3,6 +3,9 @@
 </h1>
 
 <p align="center">
+  <a href="https://pub.dev/packages/brand_design_system"><img src="https://img.shields.io/pub/v/brand_design_system.svg" alt="pub package"></a>
+  <a href="https://pub.dev/packages/brand_design_system/score"><img src="https://img.shields.io/pub/points/brand_design_system?label=pub%20points&color=brightgreen" alt="pub points"></a>
+  <a href="https://pub.dev/packages/brand_design_system/score"><img src="https://img.shields.io/pub/likes/brand_design_system" alt="likes"></a>
   <a href="https://github.com/Franklyn-R-Silva/brand_design_system/actions/workflows/ci.yaml"><img src="https://github.com/Franklyn-R-Silva/brand_design_system/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/Franklyn-R-Silva/brand_design_system"><img src="https://api.scorecard.dev/projects/github.com/Franklyn-R-Silva/brand_design_system/badge" alt="OpenSSF Scorecard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
@@ -11,10 +14,10 @@
 **A brand design system for white-label Flutter apps: one brand JSON file
 becomes the app's colors, theme, logo and fonts, chosen at build time.**
 
-> **Work in progress.** This is the `0.1.0-dev` skeleton: the package is not
-> on pub.dev. The [generator](#try-the-generator-from-git), the
-> [runtime helpers](#use-the-brand-in-the-app) and the [catalog](#see-the-catalog)
-> run today, from Git.
+[Live demo](https://franklyn-r-silva.github.io/brand_design_system/) ·
+[Generate the brand](#generate-the-brand) ·
+[Use it in the app](#use-the-brand-in-the-app) ·
+[Design tokens](#take-the-colors-from-design-tokens)
 
 ## What it does
 
@@ -59,11 +62,18 @@ catalog built for the web.
   />
 </p>
 
-## Try the generator (from Git)
+## Generate the brand
 
-The generator already runs. From your app's root, with the package as a Git
-dependency and the two tools it configures as dev dependencies
-(`flutter pub add dev:flutter_launcher_icons dev:flutter_native_splash`):
+From your app's root, add the package and the two tools it configures.
+Keep the versions: without them, pub may pick releases too old for these commands.
+
+```sh
+flutter pub add brand_design_system \
+  "dev:flutter_launcher_icons:^0.14.4" \
+  "dev:flutter_native_splash:^2.4.0"
+```
+
+Create a [brand folder](#the-brand-file), such as `brands/lumen`, and run:
 
 ```sh
 dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart
@@ -78,6 +88,8 @@ dart run flutter_native_splash:create
     width="860"
   />
 </p>
+
+### The brand file
 
 `brands/lumen/brand.json` names files relative to its folder:
 
@@ -143,6 +155,8 @@ VS Code only downloads schemas from locations you trust. Use the quick fix
 `"https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/": true`
 to the `json.schemaDownload.trustedDomains` setting.
 
+### What the command does
+
 The command:
 
 - empties `assets/brand/` and copies into it only this brand's logos, icon and
@@ -174,6 +188,8 @@ const ColoredBox(
 )
 ```
 
+### Check the contrast
+
 The command also checks white text on the colors an app fills behind text:
 `brand600`, `brand700`, `accent` and `navigationBackground`. Each one below WCAG
 AA (a contrast of 4.5:1) gets a warning, and the files are still written:
@@ -189,6 +205,8 @@ not meant to carry white text.
 Add `--fail-on-contrast`, in CI for example, to exit with code 1 and write
 nothing instead. The brand then passes only when white text is readable on all
 four colors, so leave the flag out if the app uses the black `on` colors.
+
+### Check the generated files in CI
 
 Add `--check` to find out whether someone edited the brand and forgot to run the
 command. It writes nothing and compares everything the command would write or
