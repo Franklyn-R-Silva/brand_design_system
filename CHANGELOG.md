@@ -2,6 +2,27 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## 0.2.0
+
+A valid `brand.json` from 0.1.0 is read the same. The generated files change, so
+run the generator once after updating, or `--check` fails in CI.
+
+### New features
+
+- `AppBrand` has the brand's `id`, `name` and `shortName`, so the app's title and
+  the logo's `semanticLabel` can follow the brand (#40).
+- A brand file with its own name, keys and nested objects: a script of the app
+  describes it in a `BrandKeyMap` and calls `generateBrand`, from the new
+  `package:brand_design_system/generator.dart` (#36).
+- New optional colors: `navigationActive`, `navigationHover`, `splashBackground`
+  and `splashBackgroundDark`, in `brand.json`, `AppBrand` and `BrandColors`. The
+  splash screen uses the last two (#39). An app that builds its own `BrandColors`
+  has to pass them from `AppBrand` to use the ones the brand sets.
+- `brand200`, `brand300` and `brand400` are optional: a missing one is an even
+  step between the closest colors that are set (#37).
+- New optional keys: `logoHorizontalDark` and `logoDocument`, also in `AppBrand`,
+  and `company`, which only scripts read (#38).
+
 ## 0.1.0
 
 Initial release.
