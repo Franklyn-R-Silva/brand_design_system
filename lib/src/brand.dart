@@ -60,7 +60,10 @@ enum BrandKey {
   /// folder. Defaults to [logoLight].
   webLoadingLogo,
 
-  /// The font files, relative to the brand folder. Defaults to none.
+  /// The fonts: an object with two optional lists, `title` and `body`, of
+  /// `{"file": "fonts/Lumen-Bold.ttf", "weight": 700, "italic": false}`. The
+  /// file is relative to the brand folder; the weight defaults to 400 and
+  /// `italic` to false. Defaults to none.
   fonts,
 }
 
@@ -89,7 +92,8 @@ class BrandException implements Exception {
   /// An error in [key]: [message].
   const BrandException(this.key, this.message);
 
-  /// The key as written in the file, such as `brand600` or `fonts[1]`.
+  /// The key as written in the file, such as `brand600` or
+  /// `fonts.title[1].weight`.
   final String key;
 
   /// What is wrong with the key.
@@ -98,6 +102,9 @@ class BrandException implements Exception {
   @override
   String toString() => '$key: $message';
 }
+
+/// A font file, relative to the brand folder, and what it holds.
+typedef BrandFont = ({String file, int weight, bool italic});
 
 /// One brand, read from a brand folder and validated.
 class Brand {
@@ -110,7 +117,8 @@ class Brand {
     required this.logoDark,
     required this.appIcon,
     required this.webLoadingLogo,
-    required this.fonts,
+    required this.titleFonts,
+    required this.bodyFonts,
   });
 
   /// Reads the [BrandKeyMap.fileName] file in the brand folder [dir], as
@@ -130,8 +138,9 @@ class Brand {
   /// Validates [json], a brand file of the folder [dir], read with [keys].
   ///
   /// Throws a [BrandException] that names the wrong key when a required key
-  /// is missing or empty, a color is not `#rrggbb`, or a file it names is not
-  /// in [dir]. Optional keys that are missing or empty get their default.
+  /// is missing or empty, a color is not `#rrggbb`, a file it names is not in
+  /// [dir], or a font family repeats a weight and style or has no upright file.
+  /// Optional keys that are missing or empty get their default.
   factory Brand.fromJson(
     Map<String, Object?> json, {
     required String dir,
@@ -188,10 +197,60 @@ class Brand {
     }
 
     final fontsKey = keys[BrandKey.fonts];
-    final fonts = json[fontsKey] ?? const <Object?>[];
-    if (fonts is! List<Object?>) {
-      throw BrandException(fontsKey, 'not a list of file paths');
+    final fonts = json[fontsKey] ?? const <String, Object?>{};
+    if (fonts is! Map<String, Object?>) {
+      throw BrandException(fontsKey, 'not an object with "title" and "body"');
     }
+    List<BrandFont> family(String role) {
+      final key = '$fontsKey.$role';
+      final entries = fonts[role] ?? const <Object?>[];
+      if (entries is! List<Object?>) {
+        throw BrandException(key, 'not a list of fonts');
+      }
+      final family = <BrandFont>[];
+      for (final (i, entry) in entries.indexed) {
+        final entryKey = '$key[$i]';
+        if (entry is! Map<String, Object?>) {
+          throw BrandException(entryKey, 'not an object with a "file"');
+        }
+        final path = entry['file'];
+        if (path is! String || path.trim().isEmpty) {
+          throw BrandException('$entryKey.file', 'not a file path');
+        }
+        final weight = entry['weight'] ?? 400;
+        if (weight is! num ||
+            weight < 100 ||
+            weight > 900 ||
+            weight % 100 != 0) {
+          throw BrandException(
+            '$entryKey.weight',
+            'not one of 100, 200, ... 900: $weight',
+          );
+        }
+        final italic = entry['italic'] ?? false;
+        if (italic is! bool) {
+          throw BrandException('$entryKey.italic', 'not true or false');
+        }
+        if (family.any((f) => f.weight == weight && f.italic == italic)) {
+          throw BrandException(
+            entryKey,
+            'a second ${italic ? 'italic' : 'upright'} file of weight $weight',
+          );
+        }
+        family.add((
+          file: file('$entryKey.file', path.trim()),
+          weight: weight.toInt(),
+          italic: italic,
+        ));
+      }
+      if (family.isNotEmpty && family.every((f) => f.italic)) {
+        throw BrandException(key, 'no upright file, only italic ones');
+      }
+      return List.unmodifiable(family);
+    }
+
+    final titleFonts = family('title');
+    final bodyFonts = family('body');
 
     return Brand._(
       id: required(BrandKey.id),
@@ -206,12 +265,8 @@ class Brand {
       webLoadingLogo: webLoadingLogo == null
           ? logoLight
           : file(keys[BrandKey.webLoadingLogo], webLoadingLogo),
-      fonts: List.unmodifiable([
-        for (final (i, font) in fonts.indexed)
-          font is String && font.trim().isNotEmpty
-              ? file('$fontsKey[$i]', font.trim())
-              : throw BrandException('$fontsKey[$i]', 'not a file path'),
-      ]),
+      titleFonts: titleFonts.isEmpty ? bodyFonts : titleFonts,
+      bodyFonts: bodyFonts.isEmpty ? titleFonts : bodyFonts,
     );
   }
 
@@ -255,6 +310,16 @@ class Brand {
   /// folder.
   final String webLoadingLogo;
 
-  /// The font files, relative to the brand folder.
-  final List<String> fonts;
+  /// The font family for titles; [bodyFonts] when the brand lists only those,
+  /// and empty when it has no fonts.
+  final List<BrandFont> titleFonts;
+
+  /// The font family for body text; [titleFonts] when the brand lists only
+  /// those, and empty when it has no fonts.
+  final List<BrandFont> bodyFonts;
+
+  /// Every font file once, relative to the brand folder.
+  Set<String> get fontFiles => {
+    for (final font in [...titleFonts, ...bodyFonts]) font.file,
+  };
 }

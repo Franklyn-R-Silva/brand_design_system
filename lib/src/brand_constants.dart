@@ -11,7 +11,8 @@ const String generatedHeader =
 
 /// The Dart source of `AppBrand`, a class with [brand]'s colors as
 /// `const Color`, the text color that reads on each (`onBrand50`, black or
-/// white) and its asset paths, in [brandAssetsDir], as `const String`.
+/// white), its asset paths, in [brandAssetsDir], as `const String`, and the
+/// name and upright weights of its two font families.
 ///
 /// The web loading logo is left out: it is copied to `web/`, not to the
 /// assets.
@@ -19,11 +20,15 @@ String brandConstants(Brand brand) {
   // JSON escapes are valid in a Dart string, which also needs $ escaped.
   String asset(String path) =>
       jsonEncode('$brandAssetsDir/$path').replaceAll(r'$', r'\$');
+  String weights(List<BrandFont> fonts) => [
+    for (final font in fonts)
+      if (!font.italic) 'FontWeight.w${font.weight}',
+  ].join(', ');
   final out = StringBuffer('''
 $generatedHeader; edits are overwritten.
 // dart format off
 // ignore_for_file: type=lint
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, FontWeight;
 
 /// The brand this app was generated for.
 abstract final class AppBrand {
@@ -44,7 +49,12 @@ abstract final class AppBrand {
   static const String logoLight = ${asset(brand.logoLight)};
   static const String logoDark = ${asset(brand.logoDark)};
   static const String appIcon = ${asset(brand.appIcon)};
-  static const List<String> fonts = [${brand.fonts.map(asset).join(', ')}];
+  static const List<String> fonts = [${brand.fontFiles.map(asset).join(', ')}];
+
+  static const String titleFontFamily = '$titleFontFamily';
+  static const List<FontWeight> titleFontWeights = [${weights(brand.titleFonts)}];
+  static const String bodyFontFamily = '$bodyFontFamily';
+  static const List<FontWeight> bodyFontWeights = [${weights(brand.bodyFonts)}];
 }
 ''');
   return out.toString();

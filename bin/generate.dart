@@ -49,6 +49,11 @@ void main(List<String> args) {
       throw FileSystemException('--out is not a file this wrote', out);
     }
     final constants = brandConstants(brand);
+    // Fails on broken markers before anything is written.
+    final pubspec = File('pubspec.yaml');
+    final fontsInPubspec =
+        pubspec.existsSync() &&
+        updateFonts(brand, pubspec.readAsStringSync()) != null;
     if (check) {
       Uri uri(String path) => File(path).absolute.uri.normalizePath();
       final stale = [
@@ -77,6 +82,13 @@ void main(List<String> args) {
       ..openSync(mode: FileMode.append).closeSync();
     writeBrandAssets(brand, dir: dir, app: '.');
     file.writeAsStringSync(constants);
+    if (brand.fontFiles.isNotEmpty && !fontsInPubspec) {
+      stdout.writeln(
+        'To register the fonts, paste this once in pubspec.yaml, under '
+        '`fonts:` in the\n`flutter:` section; the next runs update it:',
+      );
+      stdout.writeln(fontsBlock(brand));
+    }
   } on Exception catch (e) {
     // A bad brand file, a missing file or a folder that can't be written.
     stderr.writeln('Brand $dir: $e');

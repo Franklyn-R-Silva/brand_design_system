@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:brand_design_system/src/brand.dart';
+import 'package:brand_design_system/src/brand_assets.dart';
 import 'package:brand_design_system/src/brand_constants.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,8 +18,8 @@ void main() {
     String brand600 = '#c25e00',
     String brand700 = '#8A3F00',
     String navigationBackground = '#00004D',
+    bool fonts = true,
   }) {
-    const fonts = ['fonts/Lumen-Regular.ttf', 'fonts/Lumen-Bold.ttf'];
     File('${dir.path}/brand.json').writeAsStringSync(
       jsonEncode({
         'id': 'lumen',
@@ -36,14 +37,26 @@ void main() {
         'logoLight': r'logos/light $1.png',
         'logoDark': 'logos/dark.png',
         'appIcon': 'icon.png',
-        'fonts': fonts,
+        if (fonts)
+          'fonts': {
+            'title': [
+              {'file': 'fonts/Lumen-Bold.ttf', 'weight': 700},
+            ],
+            'body': [
+              {'file': 'fonts/Lumen-Regular.ttf'},
+              {'file': 'fonts/Lumen-Italic.ttf', 'italic': true},
+              {'file': 'fonts/Lumen-Bold.ttf', 'weight': 700},
+            ],
+          },
       }),
     );
     for (final path in [
       r'logos/light $1.png',
       'logos/dark.png',
       'icon.png',
-      ...fonts,
+      'fonts/Lumen-Regular.ttf',
+      'fonts/Lumen-Italic.ttf',
+      'fonts/Lumen-Bold.ttf',
     ]) {
       File('${dir.path}/$path').createSync(recursive: true);
     }
@@ -66,12 +79,14 @@ void main() {
 
   group('from the app root:', () {
     late Directory cwd;
+    late _Lines out;
     late _Lines err;
 
     // A successful run writes to the current directory.
     setUp(() {
       cwd = Directory.current;
       Directory.current = dir;
+      out = _Lines();
       err = _Lines();
     });
 
@@ -83,7 +98,7 @@ void main() {
     void generateBrand([List<String> flags = const []]) => IOOverrides.runZoned(
       () =>
           generate.main(['--brand', '.', '--out', 'app_brand.dart', ...flags]),
-      stdout: _Lines.new,
+      stdout: () => out,
       stderr: () => err,
     );
 
@@ -216,6 +231,7 @@ void main() {
       expect(check(), [
         'app_brand.dart',
         'assets/brand/fonts/Lumen-Bold.ttf',
+        'assets/brand/fonts/Lumen-Italic.ttf',
         'assets/brand/fonts/Lumen-Regular.ttf',
         'assets/brand/icon.png',
         'assets/brand/logos/dark.png',
@@ -251,6 +267,69 @@ void main() {
       generateBrand();
       expect(check(), isEmpty);
       expect(exitCode, 0);
+    });
+
+    test('without markers, prints the fonts and leaves pubspec.yaml', () {
+      writeBrand();
+      final pubspec = File('pubspec.yaml')..writeAsStringSync('name: app\n');
+
+      generateBrand();
+
+      expect(pubspec.readAsStringSync(), 'name: app\n');
+      expect(out.lines, contains(fontsBlock(Brand.load('.'))));
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+    });
+
+    test('without fonts, prints nothing to paste', () {
+      writeBrand(fonts: false);
+
+      generateBrand();
+
+      expect(out.lines.join('\n'), isNot(contains('fonts')));
+      expect(
+        File('app_brand.dart').readAsStringSync(),
+        allOf(
+          contains('titleFontWeights = [];'),
+          contains('bodyFontWeights = [];'),
+        ),
+      );
+    });
+
+    test('with markers, updates and checks the fonts in pubspec.yaml', () {
+      writeBrand();
+      final pubspec = File('pubspec.yaml');
+      final updated =
+          'name: app\nflutter:\n  fonts:\n${fontsBlock(Brand.load('.'))}\n';
+      pubspec.writeAsStringSync(updated.replaceFirst('700', '600'));
+      generateBrand(['--check']);
+      expect(err.lines, contains('  pubspec.yaml'));
+
+      generateBrand();
+
+      expect(pubspec.readAsStringSync(), updated);
+      expect(out.lines.join('\n'), isNot(contains('paste')));
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+
+      writeBrand(fonts: false);
+      expect(check(), contains('pubspec.yaml'));
+      expect(exitCode, 1);
+    });
+
+    test('broken markers fail and write nothing', () {
+      writeBrand();
+      final block = fontsBlock(Brand.load('.'));
+      File('pubspec.yaml').writeAsStringSync(block.split('\n').first);
+      final before = snapshot();
+
+      generateBrand();
+
+      expect(err.lines.last, contains('pubspec.yaml'));
+      expect(exitCode, 1);
+      expect(snapshot(), before);
+      expect(check(), isEmpty);
+      expect(exitCode, 1);
     });
 
     test('--check accepts an --out inside assets/brand/', () {

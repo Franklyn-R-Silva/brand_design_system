@@ -13,25 +13,87 @@ import 'contrast.dart';
 /// on each brand color is black or white, whichever is easier to read.
 abstract final class BrandTheme {
   /// The light theme: `brand600` as the primary color, `brand100` as its
-  /// container and the accent as the secondary color.
-  static ThemeData light(BrandColors colors) => _theme(
+  /// container and the accent as the secondary color. [textTheme] usually
+  /// comes from [BrandTheme.textTheme].
+  static ThemeData light(BrandColors colors, {TextTheme? textTheme}) => _theme(
     colors,
+    textTheme: textTheme,
     brightness: Brightness.light,
     primary: colors.brand600,
     primaryContainer: colors.brand100,
   );
 
   /// The dark theme: `brand300` as the primary color, `brand700` as its
-  /// container and the accent as the secondary color.
-  static ThemeData dark(BrandColors colors) => _theme(
+  /// container and the accent as the secondary color. [textTheme] usually
+  /// comes from [BrandTheme.textTheme].
+  static ThemeData dark(BrandColors colors, {TextTheme? textTheme}) => _theme(
     colors,
+    textTheme: textTheme,
     brightness: Brightness.dark,
     primary: colors.brand300,
     primaryContainer: colors.brand700,
   );
 
+  /// The brand's fonts, from the constants of the generated `AppBrand`: the
+  /// title family in the display, headline and title styles, and the body
+  /// family in the body and label styles.
+  ///
+  /// Each style keeps Material's size and takes the weight closest to
+  /// Material's that the family has, the lighter one on a tie. A family
+  /// without weights leaves its styles as they are.
+  static TextTheme textTheme({
+    required String titleFontFamily,
+    required List<FontWeight> titleFontWeights,
+    required String bodyFontFamily,
+    required List<FontWeight> bodyFontWeights,
+  }) {
+    // The weights are the same in Material's three script geometries.
+    final base = Typography.material2021().englishLike;
+    TextStyle? title(TextStyle? style) =>
+        _withFont(style!, titleFontFamily, titleFontWeights);
+    TextStyle? body(TextStyle? style) =>
+        _withFont(style!, bodyFontFamily, bodyFontWeights);
+    return TextTheme(
+      displayLarge: title(base.displayLarge),
+      displayMedium: title(base.displayMedium),
+      displaySmall: title(base.displaySmall),
+      headlineLarge: title(base.headlineLarge),
+      headlineMedium: title(base.headlineMedium),
+      headlineSmall: title(base.headlineSmall),
+      titleLarge: title(base.titleLarge),
+      titleMedium: title(base.titleMedium),
+      titleSmall: title(base.titleSmall),
+      bodyLarge: body(base.bodyLarge),
+      bodyMedium: body(base.bodyMedium),
+      bodySmall: body(base.bodySmall),
+      labelLarge: body(base.labelLarge),
+      labelMedium: body(base.labelMedium),
+      labelSmall: body(base.labelSmall),
+    );
+  }
+
+  static TextStyle? _withFont(
+    TextStyle style,
+    String family,
+    List<FontWeight> weights,
+  ) {
+    if (weights.isEmpty) return null;
+    int distance(FontWeight w) => (w.value - style.fontWeight!.value).abs();
+    return TextStyle(
+      fontFamily: family,
+      fontWeight: weights.reduce(
+        (a, b) => switch (distance(a) - distance(b)) {
+          < 0 => a,
+          > 0 => b,
+          _ => a.value < b.value ? a : b,
+        },
+      ),
+    );
+  }
+
   static ThemeData _theme(
     BrandColors colors, {
+    required TextTheme? textTheme,
     required Brightness brightness,
     required Color primary,
     required Color primaryContainer,
@@ -46,6 +108,8 @@ abstract final class BrandTheme {
       secondary: colors.accent,
       onSecondary: _textOn(colors.accent),
     ),
+    textTheme: textTheme,
+    primaryTextTheme: textTheme,
     extensions: [colors],
   );
 
