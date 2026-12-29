@@ -73,7 +73,7 @@ dart run flutter_native_splash:create
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/generate.gif"
-    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors, the text color for each and the asset paths."
+    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors, the text color for each, the asset paths and the font families."
     width="860"
   />
 </p>
@@ -98,7 +98,13 @@ dart run flutter_native_splash:create
   "logoDark": "logos/dark.png",
   "appIcon": "icon.png",
   "webLoadingLogo": "loading.svg",
-  "fonts": ["fonts/Lumen-Regular.ttf"]
+  "fonts": {
+    "title": [{ "file": "fonts/Lumen-Bold.ttf", "weight": 700 }],
+    "body": [
+      { "file": "fonts/Lumen-Regular.ttf" },
+      { "file": "fonts/Lumen-Italic.ttf", "italic": true }
+    ]
+  }
 }
 ```
 
@@ -107,10 +113,15 @@ dart run flutter_native_splash:create
 are optional; `navigationBackground` defaults to `brand600` and the logos to
 `logoLight`.
 
+`fonts` has one family for titles and one for body text. Each file has a
+`weight`, from 100 to 900 in hundreds (400 by default), and may be `italic`. A
+family cannot have two files of the same weight and style, and needs at least
+one upright file. With only one of the two lists, that family does both jobs.
+
 The `$schema` line is optional too: with it, VS Code and other editors complete
 the keys, describe each one on hover and underline mistakes, such as a bad color
 or an unknown key, as you type. It describes the default key names, and only the
-generator checks that the files exist.
+generator checks that the files exist and that each font family is complete.
 
 VS Code only downloads schemas from locations you trust. Use the quick fix
 **Configure Trusted Domains...** on the warning at the `$schema` line, or add
@@ -121,9 +132,10 @@ The command:
 
 - empties `assets/brand/` and copies into it only this brand's logos, icon and
   fonts, keeping their paths, so the other brands never reach the binary.
-  Declare those folders under `flutter: assets:` (and the fonts under
-  `fonts:`) in `pubspec.yaml`. The brand folder and its files must be outside
+  Declare the folders of the logos and the icon under `flutter: assets:` in
+  `pubspec.yaml`. The brand folder and its files must be outside
   `assets/brand/`, or the command refuses to run;
+- registers the fonts in `pubspec.yaml`, once you [add the markers](#register-the-fonts);
 - copies the web loading logo to `web/loading_logo.<ext>`, if the app has a
   `web/` folder, for `web/index.html` to show while the app loads;
 - writes `flutter_launcher_icons.yaml` (icon, web favicon on `brand600`) and
@@ -131,9 +143,10 @@ The command:
   dark mode), which those two tools read on their own;
 - writes the `--out` file with one class, `AppBrand`: every color as a
   `const Color`, the text color that reads on each (`onBrand50` to `onBrand700`,
-  `onAccent` and `onNavigationBackground`, black or white), and the paths of the
-  logos, the icon and the fonts in `assets/brand/` as `const String`s, so
-  `const` widgets stay `const`. Every run overwrites this `.dart` file, but the
+  `onAccent` and `onNavigationBackground`, black or white), the paths of the
+  logos, the icon and the fonts in `assets/brand/` as `const String`s, and the
+  name and upright weights of the two font families, so `const` widgets stay
+  `const`. Every run overwrites this `.dart` file, but the
   command refuses to replace one it did not write:
 
 ```dart
@@ -174,8 +187,38 @@ It does not check the icons and splash screens that `flutter_launcher_icons` and
 `flutter_native_splash` write.
 
 A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
-exist or a path that leaves the brand folder) fails with the key that is wrong
-and writes nothing.
+exist or a path that leaves the brand folder) fails with the key that is wrong,
+such as `accent` or `fonts.title[1].weight`, and writes nothing.
+
+### Register the fonts
+
+The command only edits `pubspec.yaml` between two marker comments. Without them,
+it leaves the file alone and prints the block to paste, once, under `fonts:` in
+the `flutter:` section (add the `fonts:` key if there is none):
+
+```yaml
+flutter:
+  fonts:
+    # BEGIN brand_design_system fonts
+    - family: BrandTitle
+      fonts:
+        - asset: "assets/brand/fonts/Lumen-Bold.ttf"
+          weight: 700
+    - family: BrandBody
+      fonts:
+        - asset: "assets/brand/fonts/Lumen-Regular.ttf"
+          weight: 400
+        - asset: "assets/brand/fonts/Lumen-Italic.ttf"
+          weight: 400
+          style: italic
+    # END brand_design_system fonts
+```
+
+From then on, each run replaces the lines between the markers, at the markers'
+indentation, and nothing else, so the app's own fonts can go before or after
+them. `--check` covers these lines too. The family names are the same for every
+brand, and a brand without fonts leaves both families empty. If one marker is
+missing, repeated or out of order, the command fails and writes nothing.
 
 ## Use the brand in the app
 
@@ -198,9 +241,16 @@ const brandColors = BrandColors(
   navigationBackground: AppBrand.navigationBackground,
 );
 
+final brandText = BrandTheme.textTheme(
+  titleFontFamily: AppBrand.titleFontFamily,
+  titleFontWeights: AppBrand.titleFontWeights,
+  bodyFontFamily: AppBrand.bodyFontFamily,
+  bodyFontWeights: AppBrand.bodyFontWeights,
+);
+
 MaterialApp(
-  theme: BrandTheme.light(brandColors),
-  darkTheme: BrandTheme.dark(brandColors),
+  theme: BrandTheme.light(brandColors, textTheme: brandText),
+  darkTheme: BrandTheme.dark(brandColors, textTheme: brandText),
   home: const Scaffold(
     body: Center(
       child: BrandLogo(
@@ -218,6 +268,12 @@ MaterialApp(
   dark), its container (`brand100`, `brand700`) and the secondary color
   (`accent`), with black or white text on each, whichever is easier to read.
   Material derives the rest from `brand600`.
+- `BrandTheme.textTheme` puts the title family in the display, headline and title
+  styles and the body family in the body and label styles, at Material's sizes.
+  Each style gets the weight closest to Material's that the family has (the
+  lighter one on a tie), so Flutter never has to imitate one. A brand without fonts
+  keeps the default typography, and so does a theme without `textTheme`. The
+  fonts must be [registered](#register-the-fonts).
 - `BrandColors` is a `ThemeExtension`, so widgets read the whole scale with
   `Theme.of(context).extension<BrandColors>()!.brand200`. Both themes carry it;
   in your own theme, add it to `ThemeData(extensions: [brandColors])`.

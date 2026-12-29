@@ -39,7 +39,8 @@ def record(app: Path) -> list[tuple[str, str, bool]]:
     brand = json.loads(re.search(r"```json\n(.*?)```", (ROOT / "README.md").read_text(), re.S)[1])
     folder = app / "brands" / "lumen"
     names = [brand[k] for k in ("logoLight", "logoDark", "appIcon", "webLoadingLogo")]
-    for name in names + brand["fonts"]:
+    names += [font["file"] for family in brand["fonts"].values() for font in family]
+    for name in names:
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).touch()
     (app / "pubspec.yaml").write_text(

@@ -15,6 +15,8 @@ void main() {
       'icon.png',
       'loading.svg',
       'Sans-Regular.ttf',
+      'Sans-Italic.ttf',
+      'Serif-Bold.ttf',
     ]) {
       File('${dir.path}/$f').writeAsStringSync('');
     }
@@ -51,7 +53,15 @@ void main() {
       'navigationBackground': '#1A237E',
       'logoDark': 'logo_dark.svg',
       'webLoadingLogo': 'loading.svg',
-      'fonts': ['Sans-Regular.ttf'],
+      'fonts': {
+        'title': [
+          {'file': 'Serif-Bold.ttf', 'weight': 700},
+        ],
+        'body': [
+          {'file': 'Sans-Regular.ttf'},
+          {'file': 'Sans-Italic.ttf', 'weight': 400, 'italic': true},
+        ],
+      },
     });
 
     expect(brand.id, 'lumen');
@@ -66,7 +76,97 @@ void main() {
     expect(brand.logoDark, 'logo_dark.svg');
     expect(brand.appIcon, 'icon.png');
     expect(brand.webLoadingLogo, 'loading.svg');
-    expect(brand.fonts, ['Sans-Regular.ttf']);
+    expect(brand.titleFonts, [
+      (file: 'Serif-Bold.ttf', weight: 700, italic: false),
+    ]);
+    expect(brand.bodyFonts, [
+      (file: 'Sans-Regular.ttf', weight: 400, italic: false),
+      (file: 'Sans-Italic.ttf', weight: 400, italic: true),
+    ]);
+    expect(brand.fontFiles, [
+      'Serif-Bold.ttf',
+      'Sans-Regular.ttf',
+      'Sans-Italic.ttf',
+    ]);
+  });
+
+  test('uses the only font family for both roles', () {
+    for (final (role, other) in [('title', 'body'), ('body', 'title')]) {
+      final brand = read({
+        ...minimal(),
+        'fonts': {
+          role: [
+            {'file': 'Sans-Regular.ttf'},
+          ],
+          other: <Object?>[],
+        },
+      });
+      const family = [(file: 'Sans-Regular.ttf', weight: 400, italic: false)];
+      expect(brand.titleFonts, family);
+      expect(brand.bodyFonts, family);
+      expect(brand.fontFiles, ['Sans-Regular.ttf']);
+    }
+  });
+
+  test('rejects a wrong font entry with its key', () {
+    const regular = {'file': 'Sans-Regular.ttf'};
+    for (final (entries, key) in [
+      ('a.ttf', ''),
+      (['a.ttf'], '[0]'),
+      ([<String, Object?>{}], '[0].file'),
+      (
+        [
+          {'file': ' '},
+        ],
+        '[0].file',
+      ),
+      (
+        [
+          regular,
+          {'file': 'missing.ttf', 'weight': 700},
+        ],
+        '[1].file',
+      ),
+      for (final weight in [0, 450, 1000, 400.5, '400'])
+        (
+          [
+            regular,
+            {'file': 'Serif-Bold.ttf', 'weight': weight},
+          ],
+          '[1].weight',
+        ),
+      (
+        [
+          {...regular, 'italic': 'yes'},
+        ],
+        '[0].italic',
+      ),
+      // The same weight and style twice.
+      (
+        [
+          regular,
+          {'file': 'Serif-Bold.ttf', 'weight': 400},
+        ],
+        '[1]',
+      ),
+      // No upright file.
+      (
+        [
+          {'file': 'Sans-Italic.ttf', 'italic': true},
+        ],
+        '',
+      ),
+    ]) {
+      for (final role in ['title', 'body']) {
+        expect(
+          () => read({
+            ...minimal(),
+            'fonts': {role: entries},
+          }),
+          failsOn('fonts.$role$key'),
+        );
+      }
+    }
   });
 
   test('fills the optional keys with their defaults', () {
@@ -76,7 +176,8 @@ void main() {
     expect(brand.colors[BrandKey.navigationBackground], 0x43A047);
     expect(brand.logoDark, 'logo.svg');
     expect(brand.webLoadingLogo, 'logo.svg');
-    expect(brand.fonts, isEmpty);
+    expect(brand.titleFonts, isEmpty);
+    expect(brand.bodyFonts, isEmpty);
   });
 
   test('rejects a required key that is missing or empty', () {
@@ -93,9 +194,9 @@ void main() {
     expect(
       () => read({
         ...minimal(),
-        'fonts': [1],
+        'fonts': ['a.ttf'],
       }),
-      failsOn('fonts[0]'),
+      failsOn('fonts'),
     );
   });
 
@@ -128,13 +229,6 @@ void main() {
     for (final key in ['appIcon', 'webLoadingLogo']) {
       expect(() => read({...minimal(), key: 'missing.png'}), failsOn(key));
     }
-    expect(
-      () => read({
-        ...minimal(),
-        'fonts': ['Sans-Regular.ttf', 'Sans-Bold.ttf'],
-      }),
-      failsOn('fonts[1]'),
-    );
     // Another brand's file exists, but it is outside this brand's folder.
     final outside = File('${dir.path}_other.svg')..writeAsStringSync('');
     addTearDown(outside.deleteSync);
@@ -156,17 +250,21 @@ void main() {
       final brand = read({
         ...minimal(),
         'logoLight': path,
-        'fonts': [path],
+        'fonts': {
+          'body': [
+            {'file': path},
+          ],
+        },
       });
       expect(brand.logoLight, 'logos/light.png');
-      expect(brand.fonts, ['logos/light.png']);
+      expect(brand.fontFiles, ['logos/light.png']);
     }
   });
 
   test('a read brand cannot be changed', () {
     final brand = read(minimal());
     expect(() => brand.colors[BrandKey.accent] = 0, throwsUnsupportedError);
-    expect(() => brand.fonts.add('x.ttf'), throwsUnsupportedError);
+    expect(() => brand.titleFonts.clear(), throwsUnsupportedError);
   });
 
   test('reads a brand file with another name and other keys', () {
@@ -210,13 +308,34 @@ void main() {
       expect(
         rule.keys,
         everyElement(
-          isIn(['type', 'pattern', 'items', 'default', 'description']),
+          isIn([
+            r'$ref',
+            'type',
+            'enum',
+            'pattern',
+            'items',
+            'properties',
+            'required',
+            'additionalProperties',
+            'default',
+            'description',
+          ]),
         ),
       );
+      if (rule[r'$ref'] case final String ref) {
+        final definitions = schema['definitions']! as Map<String, Object?>;
+        final name = ref.substring('#/definitions/'.length);
+        return matches(definitions[name]! as Map<String, Object?>, value);
+      }
+      if (rule['enum'] case final List<Object?> allowed) {
+        return allowed.contains(value);
+      }
       final type = switch (value) {
         null => 'null',
         String() => 'string',
         List() => 'array',
+        Map() => 'object',
+        bool() => 'boolean',
         _ => 'number',
       };
       final types = rule['type'];
@@ -224,6 +343,17 @@ void main() {
       final pattern = rule['pattern'] as String?;
       if (value is String && pattern != null) {
         return RegExp(pattern).hasMatch(value);
+      }
+      if (value is Map<String, Object?>) {
+        expect(rule['additionalProperties'], isFalse);
+        final fields = rule['properties']! as Map<String, Object?>;
+        final required = rule['required'] as List<Object?>? ?? const [];
+        return required.every(value.containsKey) &&
+            value.entries.every(
+              (e) =>
+                  fields.containsKey(e.key) &&
+                  matches(fields[e.key]! as Map<String, Object?>, e.value),
+            );
       }
       final items = rule['items'] as Map<String, Object?>?;
       return value is! List ||
@@ -288,6 +418,40 @@ void main() {
         [' '],
         [1],
         [null],
+        <String, Object?>{},
+        for (final entries in [
+          null,
+          'text',
+          <Object?>[],
+          ['text'],
+          [null],
+          [<String, Object?>{}],
+          for (final file in [null, '', ' ', 1, 'text', ' text '])
+            [
+              {'file': file},
+            ],
+          for (final weight in [
+            for (var i = 0; i <= 10; i++) i * 100,
+            400.0,
+            450,
+            '400',
+            null,
+          ])
+            [
+              {'file': 'text', 'weight': weight},
+            ],
+          for (final italic in [false, null, 0, 'true'])
+            [
+              {'file': 'text', 'italic': italic},
+            ],
+          [
+            {'file': 'text'},
+            {'file': 'text', 'italic': true},
+          ],
+        ]) ...[
+          {'title': entries},
+          {'body': entries},
+        ],
       ];
       for (final key in BrandKey.values) {
         for (final value in values) {

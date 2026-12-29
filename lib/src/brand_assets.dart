@@ -8,16 +8,75 @@ import 'brand.dart';
 /// brand's logos, icon and fonts on every run.
 const String brandAssetsDir = 'assets/brand';
 
+/// The family name of the title font, the same for every brand.
+const String titleFontFamily = 'BrandTitle';
+
+/// The family name of the body font, the same for every brand.
+const String bodyFontFamily = 'BrandBody';
+
+const _fontsBegin = '# BEGIN brand_design_system fonts';
+const _fontsEnd = '# END brand_design_system fonts';
+
+/// The entries of `flutter: fonts:` for [brand], between the pair of marker
+/// comments that [updateFonts] looks for, to paste in `pubspec.yaml` once.
+String fontsBlock(Brand brand) =>
+    updateFonts(brand, '    $_fontsBegin\n    $_fontsEnd')!;
+
+/// [pubspec] with the lines between its marker comments replaced by the fonts
+/// of [brand], or null when it has no markers: the app did not opt in.
+///
+/// Throws a [FileSystemException] when the markers are not one pair in order.
+String? updateFonts(Brand brand, String pubspec) {
+  final lines = pubspec.split('\n');
+  List<int> find(String marker) => [
+    for (final (i, line) in lines.indexed)
+      if (line.trim() == marker) i,
+  ];
+  final begin = find(_fontsBegin);
+  final end = find(_fontsEnd);
+  if (begin.isEmpty && end.isEmpty) return null;
+  if (begin.length != 1 || end.length != 1 || end.single < begin.single) {
+    throw const FileSystemException(
+      'needs one "$_fontsBegin" line and, after it, one "$_fontsEnd" line',
+      'pubspec.yaml',
+    );
+  }
+  final marker = lines[begin.single];
+  final indent = marker.substring(0, marker.indexOf('#'));
+  final eol = marker.endsWith('\r') ? '\r' : '';
+  // Flutter parses a font's path as a URI, unlike the other assets'.
+  Uri asset(String file) =>
+      Uri(pathSegments: '$brandAssetsDir/$file'.split('/'));
+  lines.replaceRange(begin.single + 1, end.single, [
+    for (final (name, fonts) in [
+      (titleFontFamily, brand.titleFonts),
+      (bodyFontFamily, brand.bodyFonts),
+    ]) ...[
+      '$indent- family: $name$eol',
+      // Listed even without files: Flutter rejects a `fonts:` key left empty.
+      '$indent  fonts:${fonts.isEmpty ? ' []' : ''}$eol',
+      for (final (:file, :weight, :italic) in fonts) ...[
+        '$indent    - asset: "${asset(file)}"$eol',
+        '$indent      weight: $weight$eol',
+        if (italic) '$indent      style: italic$eol',
+      ],
+    ],
+  ]);
+  return lines.join('\n');
+}
+
 /// Copies [brand], read from the brand folder [dir], into the app at [app].
 ///
 /// Its logos, icon and fonts go to [brandAssetsDir], keeping their paths, so
 /// the other brands never reach the binary. Its web loading logo goes to
 /// `web/loading_logo.<ext>` when the app has a `web/` folder. Then it writes
 /// `flutter_launcher_icons.yaml` and `flutter_native_splash.yaml` from the
-/// icon and the colors.
+/// icon and the colors, and updates the fonts in a `pubspec.yaml` with the
+/// markers, as [updateFonts] does.
 ///
 /// Throws a [FileSystemException], before anything is written, when [dir] or
-/// a file the brand names is inside [brandAssetsDir], which this empties.
+/// a file the brand names is inside [brandAssetsDir], which this empties, or
+/// when the markers are broken.
 void writeBrandAssets(Brand brand, {required String dir, required String app}) {
   final (:files, :old) = _plan(brand, dir: dir, app: app);
   final out = Directory('$app/$brandAssetsDir');
@@ -81,7 +140,7 @@ List<String> staleBrandAssets(
     brand.logoLight,
     brand.logoDark,
     brand.appIcon,
-    ...brand.fonts,
+    ...brand.fontFiles,
   };
   final out = Directory('$app/$brandAssetsDir');
   if (out.existsSync()) {
@@ -151,5 +210,14 @@ flutter_native_splash:
     color: ${color(BrandKey.brand50)}
     color_dark: ${color(BrandKey.brand700)}
 ''');
+  final pubspec = File('$app/pubspec.yaml');
+  if (pubspec.existsSync()) {
+    final before = pubspec.readAsStringSync();
+    final after = updateFonts(brand, before);
+    // Left out when up to date: a newer pubspec.yaml makes pub resolve again.
+    if (after != null && after != before) {
+      files['pubspec.yaml'] = utf8.encode(after);
+    }
+  }
   return (files: files, old: old);
 }

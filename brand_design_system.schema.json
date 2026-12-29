@@ -108,13 +108,47 @@
       "description": "The logo the web page shows while the app loads, a file path relative to the brand folder. Defaults to `logoLight`."
     },
     "fonts": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "$ref": "#/definitions/fontFamily",
+          "description": "The font files of the display, headline and title styles. Defaults to `body`."
+        },
+        "body": {
+          "$ref": "#/definitions/fontFamily",
+          "description": "The font files of the body and label styles. Defaults to `title`."
+        }
+      },
+      "default": {},
+      "description": "The brand's fonts, one family for titles and one for body text. Defaults to none."
+    }
+  },
+  "definitions": {
+    "fontFamily": {
       "type": ["array", "null"],
       "items": {
-        "type": "string",
-        "pattern": "\\S"
-      },
-      "default": [],
-      "description": "The font files, as paths relative to the brand folder. Defaults to none."
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The font file, a path relative to the brand folder."
+          },
+          "weight": {
+            "enum": [100, 200, 300, 400, 500, 600, 700, 800, 900, null],
+            "default": 400,
+            "description": "The weight of the file. Defaults to 400, regular."
+          },
+          "italic": {
+            "type": ["boolean", "null"],
+            "default": false,
+            "description": "Whether the file is italic. Defaults to false. Each family needs an upright file."
+          }
+        }
+      }
     }
   }
 }

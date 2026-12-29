@@ -60,6 +60,99 @@ void main() {
     expect(theme.extension<BrandColors>(), same(_lumen));
   });
 
+  group('BrandTheme.textTheme', () {
+    TextTheme textTheme({
+      List<FontWeight> title = AppBrand.titleFontWeights,
+      List<FontWeight> body = AppBrand.bodyFontWeights,
+    }) => BrandTheme.textTheme(
+      titleFontFamily: AppBrand.titleFontFamily,
+      titleFontWeights: title,
+      bodyFontFamily: AppBrand.bodyFontFamily,
+      bodyFontWeights: body,
+    );
+
+    List<TextStyle?> titles(TextTheme t) => [
+      t.displayLarge,
+      t.displayMedium,
+      t.displaySmall,
+      t.headlineLarge,
+      t.headlineMedium,
+      t.headlineSmall,
+      t.titleLarge,
+      t.titleMedium,
+      t.titleSmall,
+    ];
+
+    List<TextStyle?> bodies(TextTheme t) => [
+      t.bodyLarge,
+      t.bodyMedium,
+      t.bodySmall,
+      t.labelLarge,
+      t.labelMedium,
+      t.labelSmall,
+    ];
+
+    // What the widgets get: Theme.of adds the sizes and weights of the locale.
+    Future<TextTheme> shown(WidgetTester tester, ThemeData theme) async {
+      late TextTheme result;
+      await tester.pumpWidget(
+        Theme(
+          data: theme,
+          child: Builder(
+            builder: (context) {
+              result = Theme.of(context).textTheme;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return result;
+    }
+
+    testWidgets('sets the family and a weight it has in both themes', (
+      tester,
+    ) async {
+      for (final build in [BrandTheme.light, BrandTheme.dark]) {
+        final text = await shown(tester, build(_lumen, textTheme: textTheme()));
+        final plain = await shown(tester, build(_lumen));
+
+        for (final style in titles(text)) {
+          expect(style!.fontFamily, 'BrandTitle');
+          expect(style.fontWeight, FontWeight.w700);
+        }
+        for (final style in bodies(text)) {
+          expect(style!.fontFamily, 'BrandBody');
+          expect(style.fontWeight, FontWeight.w400);
+        }
+        expect(text.titleLarge!.fontSize, plain.titleLarge!.fontSize);
+        expect(text.titleLarge!.color, plain.titleLarge!.color);
+      }
+    });
+
+    test('picks the nearest weight, the lighter one on a tie', () {
+      // Material asks for 400 in bodyLarge and for 500 in labelLarge.
+      for (final (weights, body, label) in const [
+        ([FontWeight.w400, FontWeight.w500], FontWeight.w400, FontWeight.w500),
+        ([FontWeight.w700, FontWeight.w300], FontWeight.w300, FontWeight.w300),
+        ([FontWeight.w600, FontWeight.w400], FontWeight.w400, FontWeight.w400),
+        ([FontWeight.w100, FontWeight.w600], FontWeight.w600, FontWeight.w600),
+      ]) {
+        final text = textTheme(body: weights);
+        expect(text.bodyLarge!.fontWeight, body, reason: '$weights');
+        expect(text.labelLarge!.fontWeight, label, reason: '$weights');
+      }
+    });
+
+    test('keeps the default typography for a brand without fonts', () {
+      final empty = textTheme(title: const [], body: const []);
+
+      expect(
+        BrandTheme.light(_lumen, textTheme: empty).textTheme,
+        BrandTheme.light(_lumen).textTheme,
+      );
+    });
+  });
+
   test('BrandColors.copyWith replaces only the given colors', () {
     const red = Color(0xFFFF0000);
 

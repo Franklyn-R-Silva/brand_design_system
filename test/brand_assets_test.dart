@@ -31,7 +31,15 @@ void main() {
           'logoDark': 'logos/dark.png',
           'appIcon': 'icon.png',
           'webLoadingLogo': 'loading.svg',
-          'fonts': ['fonts/Lumen-Regular.ttf'],
+          'fonts': {
+            'title': [
+              {'file': 'fonts/Lumen #1.ttf', 'weight': 700},
+            ],
+            'body': [
+              {'file': 'fonts/Lumen-Regular.ttf'},
+              {'file': 'fonts/Lumen-Italic.ttf', 'italic': true},
+            ],
+          },
         }),
       );
     for (final path in [
@@ -39,7 +47,9 @@ void main() {
       'logos/dark.png',
       'icon.png',
       'loading.svg',
+      'fonts/Lumen #1.ttf',
       'fonts/Lumen-Regular.ttf',
+      'fonts/Lumen-Italic.ttf',
     ]) {
       File('$dir/$path')
         ..createSync(recursive: true)
@@ -78,6 +88,8 @@ void main() {
     writeBrandAssets(brand, dir: dir, app: app);
 
     expect(files(brandAssetsDir), [
+      '$brandAssetsDir/fonts/Lumen #1.ttf',
+      '$brandAssetsDir/fonts/Lumen-Italic.ttf',
       '$brandAssetsDir/fonts/Lumen-Regular.ttf',
       '$brandAssetsDir/icon.png',
       '$brandAssetsDir/logos/dark.png',
@@ -103,6 +115,64 @@ void main() {
 
     expect(Directory('$app/web').existsSync(), isFalse);
     expect(File('$app/flutter_launcher_icons.yaml').existsSync(), isTrue);
+  });
+
+  group('updateFonts', () {
+    const begin = '# BEGIN brand_design_system fonts';
+    const end = '# END brand_design_system fonts';
+
+    test('replaces only the lines between the markers, at their indent', () {
+      final brand = writeBrand();
+      const before =
+          'flutter:\n'
+          '  fonts:\n'
+          '  - family: Own # kept\n'
+          '  $begin\n';
+      const after = '  $end\n\n# last line';
+
+      final updated = updateFonts(brand, '$before  - family: Old\n$after');
+
+      expect(
+        updated,
+        '$before'
+        '  - family: BrandTitle\n'
+        '    fonts:\n'
+        '      - asset: "assets/brand/fonts/Lumen%20%231.ttf"\n'
+        '        weight: 700\n'
+        '  - family: BrandBody\n'
+        '    fonts:\n'
+        '      - asset: "assets/brand/fonts/Lumen-Regular.ttf"\n'
+        '        weight: 400\n'
+        '      - asset: "assets/brand/fonts/Lumen-Italic.ttf"\n'
+        '        weight: 400\n'
+        '        style: italic\n'
+        '$after',
+      );
+      expect(updateFonts(brand, updated!), updated);
+      final crlf = updated.replaceAll('\n', '\r\n');
+      expect(updateFonts(brand, crlf), crlf);
+    });
+
+    test('is null without markers', () {
+      expect(updateFonts(writeBrand(), 'flutter:\n  fonts:\n'), isNull);
+    });
+
+    test('rejects a broken pair of markers', () {
+      final brand = writeBrand();
+      for (final lines in [
+        [begin],
+        [end],
+        [end, begin],
+        [begin, begin, end],
+        [begin, end, end],
+      ]) {
+        expect(
+          () => updateFonts(brand, lines.join('\n')),
+          throwsA(isA<FileSystemException>()),
+          reason: '$lines',
+        );
+      }
+    });
   });
 
   group('refuses to empty a folder holding', () {
