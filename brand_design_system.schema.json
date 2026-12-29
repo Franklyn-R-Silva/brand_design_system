@@ -39,55 +39,59 @@
       "type": ["string", "null"],
       "description": "The name under the launcher icon. Defaults to `name`."
     },
+    "tokens": {
+      "type": ["string", "null"],
+      "description": "A W3C Design Tokens (DTCG) file, a path relative to the brand folder. With it, a color can be a reference to a token, such as `{color.brand.600}`. Defaults to none."
+    },
     "brand50": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "The lightest color of the brand scale, `#rrggbb`. Background of the light splash screen."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "The lightest color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`. Background of the light splash screen."
     },
     "brand100": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
     },
     "brand200": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
     },
     "brand300": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the dark theme."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the dark theme."
     },
     "brand400": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
     },
     "brand500": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest)."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
     },
     "brand600": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "A color of the brand scale, `#rrggbb`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the light theme."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the light theme."
     },
     "brand700": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "The darkest color of the brand scale, `#rrggbb`. Background of the dark splash screen."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "The darkest color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`. Background of the dark splash screen."
     },
     "accent": {
       "type": "string",
-      "pattern": "^\\s*#[0-9a-fA-F]{6}\\s*$",
-      "description": "The accent color, `#rrggbb`."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
+      "description": "The accent color, `#rrggbb` or a `{group.token}` of `tokens`."
     },
     "navigationBackground": {
       "type": ["string", "null"],
-      "pattern": "^\\s*(#[0-9a-fA-F]{6})?\\s*$",
-      "description": "The navigation background, `#rrggbb`. Defaults to `brand600`."
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "The navigation background, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `brand600`."
     },
     "logoLight": {
       "type": "string",

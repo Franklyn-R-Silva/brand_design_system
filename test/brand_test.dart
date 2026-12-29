@@ -315,6 +315,227 @@ void main() {
     );
   });
 
+  group('tokens:', () {
+    // Reads `accent` from the token `color.a` of [tokens].
+    Brand readAccent(
+      Object? tokens, {
+      String reference = '{color.a}',
+      BrandKeyMap keys = const BrandKeyMap(),
+    }) {
+      File('${dir.path}/tokens.json').writeAsStringSync(jsonEncode(tokens));
+      return Brand.fromJson(
+        {
+          ...minimal(),
+          keys[BrandKey.tokens]: 'tokens.json',
+          'accent': reference,
+        },
+        dir: dir.path,
+        keys: keys,
+      );
+    }
+
+    Map<String, Object?> srgb(List<Object?> components, [Object? alpha]) => {
+      'colorSpace': 'srgb',
+      'components': components,
+      'alpha': ?alpha,
+    };
+
+    test('reads each form of a color', () {
+      for (final (value, color) in [
+        ('#00897b', 0x00897B),
+        (srgb([1, 0.5, 0]), 0xFF8000),
+        // The components win over the hex, which is only a fallback.
+        (
+          {
+            ...srgb([0, 0.2, 'none'], 1),
+            'hex': '#FFFFFF',
+          },
+          0x003300,
+        ),
+        (
+          {
+            'colorSpace': 'oklch',
+            'components': [0.6, 0.1, 180],
+            'alpha': 1.0,
+            'hex': '#00897B',
+          },
+          0x00897B,
+        ),
+      ]) {
+        final brand = readAccent({
+          'color': {
+            'a': {r'$type': 'color', r'$value': value},
+          },
+        });
+        expect(brand.colors[BrandKey.accent], color, reason: '$value');
+      }
+    });
+
+    test('takes the type from the token or the closest group', () {
+      const token = {r'$value': '#00897B'};
+      for (final tokens in [
+        {
+          r'$type': 'color',
+          'color': {'a': token},
+        },
+        {
+          r'$type': 'dimension',
+          'color': {r'$type': 'color', 'a': token},
+        },
+        {
+          'color': {
+            r'$type': 'dimension',
+            'a': {...token, r'$type': 'color'},
+          },
+        },
+      ]) {
+        expect(readAccent(tokens).colors[BrandKey.accent], 0x00897B);
+      }
+    });
+
+    test('follows aliases to the end', () {
+      final brand = readAccent({
+        'color': {
+          // An alias has its target's type, not its group's.
+          r'$type': 'dimension',
+          'a': {r'$value': '{color.b}'},
+          'b': {r'$type': 'color', r'$value': r'{base.dark teal.$root}'},
+        },
+        'base': {
+          r'$type': 'color',
+          'dark teal': {
+            r'$root': {r'$value': '#00897B'},
+          },
+        },
+      });
+      expect(brand.colors[BrandKey.accent], 0x00897B);
+    });
+
+    test('works in every color, and brand600 is still the default', () {
+      File('${dir.path}/tokens.json').writeAsStringSync(
+        jsonEncode({
+          'a': {r'$type': 'color', r'$value': '#00897B'},
+        }),
+      );
+      final json = {...minimal(), 'tokens': './tokens.json'};
+      for (final key in read(minimal()).colors.keys) {
+        final colors = read({...json, key.name: ' {a} '}).colors;
+        expect(colors[key], 0x00897B);
+      }
+      final colors = read({...json, 'brand600': '{a}'}).colors;
+      expect(colors[BrandKey.navigationBackground], 0x00897B);
+    });
+
+    test('reads a renamed key', () {
+      final brand = readAccent({
+        'color': {
+          'a': {r'$type': 'color', r'$value': '#00897B'},
+        },
+      }, keys: const BrandKeyMap(keys: {BrandKey.tokens: 'cores'}));
+      expect(brand.colors[BrandKey.accent], 0x00897B);
+    });
+
+    Matcher failsWith(String key, String message) => throwsA(
+      isA<BrandException>()
+          .having((e) => e.key, 'key', key)
+          .having((e) => e.message, 'message', contains(message)),
+    );
+
+    test('rejects a token with the key and its path', () {
+      for (final (token, message) in [
+        (null, 'token color.a: not in the tokens file'),
+        ('#00897B', 'token color.a: not in the tokens file'),
+        (<String, Object?>{}, 'token color.a: a group'),
+        ({r'$value': '{color.a}'}, 'token color.a: an alias cycle'),
+        ({r'$value': '{color.b}'}, 'token color.a -> color.b: an alias cycle'),
+        (
+          {r'$value': '{color.c}'},
+          'token color.a -> color.c: not in the tokens file',
+        ),
+        (
+          {r'$type': 'dimension', r'$value': '{color.ok}'},
+          r'token color.a: $type is dimension',
+        ),
+        ({r'$value': '{size}'}, r'token color.a -> size: $type is dimension'),
+        ({r'$value': '{untyped}'}, r'token color.a -> untyped: no $type'),
+        for (final (value, message) in [
+          (null, 'not a color'),
+          (1, 'not a color'),
+          ('teal', 'not a #rrggbb color'),
+          ('#00897B80', 'not a #rrggbb color'),
+          (srgb([0, 0, 0], 0.5), 'not an opaque color'),
+          (srgb([0, 0, 0], '1'), 'not an opaque color'),
+          (srgb([0, 0]), 'not three srgb components'),
+          ({'colorSpace': 'srgb', 'hex': '#00897B'}, 'not three srgb'),
+          (srgb([0, 0, 1.1]), 'not an srgb component'),
+          (srgb([0, -0.1, 0]), 'not an srgb component'),
+          (srgb([0, '0', 0]), 'not an srgb component'),
+          ({'hex': '#00897B'}, 'not a color: no colorSpace'),
+          (
+            {
+              'colorSpace': 'display-p3',
+              'components': [0, 0, 0],
+            },
+            'colorSpace display-p3 needs a #rrggbb "hex"',
+          ),
+          ({'colorSpace': 'oklch', 'hex': '#FFF'}, 'colorSpace oklch needs'),
+        ])
+          ({r'$value': value}, 'token color.a: $message'),
+      ]) {
+        expect(
+          () => readAccent({
+            'color': {
+              r'$type': 'color',
+              'a': token,
+              'b': {r'$value': '{color.a}'},
+              'ok': {r'$value': '#00897B'},
+            },
+            'size': {r'$type': 'dimension', r'$value': 4},
+            'untyped': {r'$value': '#00897B'},
+          }),
+          failsWith('accent', message),
+          reason: '$token',
+        );
+      }
+    });
+
+    test('does not take a property for a token', () {
+      expect(
+        () => readAccent({
+          r'$extensions': {
+            'a': {r'$type': 'color', r'$value': '#00897B'},
+          },
+        }, reference: r'{$extensions.a}'),
+        failsWith('accent', r'token $extensions.a: not in the tokens file'),
+      );
+    });
+
+    test('rejects a reference without a tokens file', () {
+      expect(
+        () => read({...minimal(), 'accent': '{color.a}'}),
+        failsWith('accent', 'token color.a needs the tokens file in "tokens"'),
+      );
+    });
+
+    test('rejects a file that is not a JSON object, even if unused', () {
+      for (final text in ['', '{', '[]', 'null', '{"\xFF": 1}']) {
+        // Latin-1, so the last one is not valid UTF-8.
+        File(
+          '${dir.path}/tokens.json',
+        ).writeAsStringSync(text, encoding: latin1);
+        expect(
+          () => read({...minimal(), 'tokens': 'tokens.json'}),
+          failsWith('tokens', 'not a JSON object'),
+        );
+      }
+      File('${dir.path}/tokens.json').writeAsStringSync('{\n"a": 1,\n}');
+      expect(
+        () => read({...minimal(), 'tokens': 'tokens.json'}),
+        failsWith('tokens', 'at line 3, character 1'),
+      );
+    });
+  });
+
   test('rejects a file that is not in the brand folder', () {
     expect(
       () => read({...minimal(), 'logoLight': 'missing.svg'}),
@@ -324,17 +545,16 @@ void main() {
       () => read({...minimal(), 'logoDark': 'missing.svg'}),
       failsOn('logoDark'),
     );
-    for (final key in ['appIcon', 'webLoadingLogo']) {
+    for (final key in ['appIcon', 'webLoadingLogo', 'tokens']) {
       expect(() => read({...minimal(), key: 'missing.png'}), failsOn(key));
     }
     // Another brand's file exists, but it is outside this brand's folder.
     final outside = File('${dir.path}_other.svg')..writeAsStringSync('');
     addTearDown(outside.deleteSync);
     for (final path in ['../${outside.uri.pathSegments.last}', outside.path]) {
-      expect(
-        () => read({...minimal(), 'logoLight': path}),
-        failsOn('logoLight'),
-      );
+      for (final key in ['logoLight', 'tokens']) {
+        expect(() => read({...minimal(), key: path}), failsOn(key));
+      }
     }
   });
 
@@ -519,6 +739,12 @@ void main() {
         'FFD600',
         '#FFD6001',
         '#GGGGGG',
+        '{color.accent}',
+        ' {color.accent} ',
+        '{color.accent',
+        '{{color.accent}}',
+        'a {color.accent}',
+        '{}',
         'icon.png',
         ' ICON.PNG ',
         'iconpng',
@@ -526,8 +752,15 @@ void main() {
       ];
       // Each text is also a file, so only the rules on the value can fail.
       for (final text in texts) {
-        File('${dir.path}/${text.trim()}').writeAsStringSync('');
+        File('${dir.path}/${text.trim()}').writeAsStringSync('{}');
       }
+      File('${dir.path}/tokens.json').writeAsStringSync(
+        jsonEncode({
+          'color': {
+            'accent': {r'$type': 'color', r'$value': '#FFD600'},
+          },
+        }),
+      );
       final values = [
         ...texts,
         null,
@@ -587,7 +820,11 @@ void main() {
         ]) {
           expect(
             matches(properties[key.name]!, value),
-            readerAccepts({...minimal(), key.name: value}),
+            readerAccepts({
+              ...minimal(),
+              'tokens': 'tokens.json',
+              key.name: value,
+            }),
             reason: '${key.name}: ${jsonEncode(value)}',
           );
         }
