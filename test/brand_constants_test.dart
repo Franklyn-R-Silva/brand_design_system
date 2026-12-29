@@ -141,6 +141,12 @@ void main() {
       generateBrand();
 
       expect(err.lines.last, contains(' 4.49:1'));
+
+      // The next green passes, at 4.50.
+      err.lines.clear();
+      writeBrand(accent: '#008945');
+      generateBrand();
+      expect(err.lines.single, startsWith('Warning: brand600 '));
     });
 
     test('--fail-on-contrast fails and writes nothing', () {
@@ -349,6 +355,11 @@ void main() {
       generateBrand();
 
       expect(pubspec.readAsStringSync(), updated);
+      // Up to date, so not touched: a newer file makes pub resolve again.
+      final old = DateTime(2020);
+      pubspec.setLastModifiedSync(old);
+      generateBrand();
+      expect(pubspec.lastModifiedSync(), old);
       expect(out.lines.join('\n'), isNot(contains('paste')));
       expect(check(), isEmpty);
       expect(exitCode, 0);
@@ -373,21 +384,24 @@ void main() {
       expect(exitCode, 1);
     });
 
-    test('--check accepts an --out inside assets/brand/', () {
-      writeBrand();
-      const args = ['--brand', '.', '--out', './assets/brand/app_brand.dart'];
-      IOOverrides.runZoned(
-        () {
-          generate.main(args);
-          generate.main([...args, '--check']);
-        },
-        stdout: _Lines.new,
-        stderr: () => err,
-      );
+    for (final path in ['app_brand.dart', 'gen/app_brand.dart']) {
+      test('writes and checks an --out at assets/brand/$path', () {
+        writeBrand();
+        final args = ['--brand', '.', '--out', './assets/brand/$path'];
+        IOOverrides.runZoned(
+          () {
+            generate.main(args);
+            generate.main(args);
+            generate.main([...args, '--check']);
+          },
+          stdout: _Lines.new,
+          stderr: () => err,
+        );
 
-      expect(err.lines, everyElement(startsWith('Warning: ')));
-      expect(exitCode, 0);
-    });
+        expect(err.lines, everyElement(startsWith('Warning: ')));
+        expect(exitCode, 0);
+      });
+    }
 
     test('--check fails on a bad brand, a foreign --out and the contrast', () {
       writeBrand();

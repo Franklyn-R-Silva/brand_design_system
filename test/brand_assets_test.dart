@@ -11,7 +11,10 @@ void main() {
   late String app;
 
   // A fictional brand, "Lumen Bakery", with every file it names.
-  Brand writeBrand({String logoLight = 'logos/light.png'}) {
+  Brand writeBrand({
+    String logoLight = 'logos/light.png',
+    String webLoadingLogo = 'loading.svg',
+  }) {
     File('$dir/brand.json')
       ..createSync(recursive: true)
       ..writeAsStringSync(
@@ -25,12 +28,12 @@ void main() {
           'brand400': '#FFA726',
           'brand500': '#FB8C00',
           'brand600': '#c25e00',
-          'brand700': '#8A3F00',
+          'brand700': '#003F00',
           'accent': '#00897B',
           'logoLight': logoLight,
           'logoDark': 'logos/dark.png',
           'appIcon': 'icon.png',
-          'webLoadingLogo': 'loading.svg',
+          'webLoadingLogo': webLoadingLogo,
           'fonts': {
             'title': [
               {'file': 'fonts/Lumen #1.ttf', 'weight': 700},
@@ -46,7 +49,7 @@ void main() {
       logoLight,
       'logos/dark.png',
       'icon.png',
-      'loading.svg',
+      webLoadingLogo,
       'fonts/Lumen #1.ttf',
       'fonts/Lumen-Regular.ttf',
       'fonts/Lumen-Italic.ttf',
@@ -99,13 +102,30 @@ void main() {
     expect(files('web'), ['web/loading_logo.svg']);
     expect(read('web/loading_logo.svg'), 'loading.svg');
 
-    final icons = read('flutter_launcher_icons.yaml');
-    expect(icons, contains('image_path: "assets/brand/icon.png"'));
-    expect(icons, contains('background_color: "#C25E00"'));
-    final splash = read('flutter_native_splash.yaml');
-    expect(splash, contains('color: "#FFF4E5"'));
-    expect(splash, contains('image: "assets/brand/icon.png"'));
-    expect(splash, contains('color_dark: "#8A3F00"'));
+    // The whole files: the two tools ignore a key they do not know.
+    expect(read('flutter_launcher_icons.yaml'), '''
+# Written by `dart run brand_design_system:generate`; edits are overwritten.
+flutter_launcher_icons:
+  android: false
+  ios: false
+  remove_alpha_ios: true
+  image_path: "assets/brand/icon.png"
+  web:
+    generate: true
+    image_path: "assets/brand/icon.png"
+    background_color: "#C25E00"
+    theme_color: "#C25E00"
+''');
+    expect(read('flutter_native_splash.yaml'), '''
+# Written by `dart run brand_design_system:generate`; edits are overwritten.
+flutter_native_splash:
+  color: "#FFF4E5"
+  image: "assets/brand/icon.png"
+  color_dark: "#003F00"
+  android_12:
+    color: "#FFF4E5"
+    color_dark: "#003F00"
+''');
   });
 
   test('an app without web/ gets no web folder', () {
@@ -116,6 +136,54 @@ void main() {
     expect(Directory('$app/web').existsSync(), isFalse);
     expect(File('$app/flutter_launcher_icons.yaml').existsSync(), isTrue);
   });
+
+  test('replaces only its own loading logo, with or without an extension', () {
+    File('$app/web/loading_logo_old.png').writeAsStringSync('kept');
+    for (final (logo, copy) in [
+      ('v1.0/loading', 'web/loading_logo'),
+      ('loading.svg', 'web/loading_logo.svg'),
+    ]) {
+      writeBrandAssets(
+        writeBrand(webLoadingLogo: logo),
+        dir: dir,
+        app: app,
+      );
+
+      expect(files('web'), [copy, 'web/loading_logo_old.png']);
+      expect(read(copy), logo);
+    }
+  });
+
+  test('turns on the icons only of the platforms the app has', () {
+    final brand = writeBrand();
+    Directory('$app/android').createSync();
+    writeBrandAssets(brand, dir: dir, app: app);
+    expect(
+      read('flutter_launcher_icons.yaml'),
+      allOf(contains('\n  android: true\n'), contains('\n  ios: false\n')),
+    );
+
+    Directory('$app/ios').createSync();
+    writeBrandAssets(brand, dir: dir, app: app);
+    expect(read('flutter_launcher_icons.yaml'), contains('\n  ios: true\n'));
+  });
+
+  for (final name in [
+    'flutter_launcher_icons.yaml',
+    'flutter_native_splash.yaml',
+  ]) {
+    test("refuses to replace the app's own $name", () {
+      final brand = writeBrand();
+      File('$app/$name').writeAsStringSync('# mine');
+
+      expect(
+        () => writeBrandAssets(brand, dir: dir, app: app),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(read(name), '# mine');
+      expect(Directory('$app/$brandAssetsDir').existsSync(), isFalse);
+    });
+  }
 
   group('updateFonts', () {
     const begin = '# BEGIN brand_design_system fonts';
@@ -192,5 +260,19 @@ void main() {
         expect(File('$app/flutter_launcher_icons.yaml').existsSync(), isFalse);
       });
     }
+
+    test('the brand, behind a symlink', () {
+      final link = dir;
+      dir = '$app/$brandAssetsDir/lumen';
+      writeBrand();
+      Link(link).createSync(dir);
+      final brand = Brand.load(link);
+
+      expect(
+        () => writeBrandAssets(brand, dir: link, app: app),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(File('$dir/brand.json').existsSync(), isTrue);
+    }, testOn: '!windows');
   });
 }

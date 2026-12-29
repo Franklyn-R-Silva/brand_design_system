@@ -17,6 +17,8 @@ const String bodyFontFamily = 'BrandBody';
 const _fontsBegin = '# BEGIN brand_design_system fonts';
 const _fontsEnd = '# END brand_design_system fonts';
 
+const _yamlHeader = '# Written by `dart run brand_design_system:generate`';
+
 /// The entries of `flutter: fonts:` for [brand], between the pair of marker
 /// comments that [updateFonts] looks for, to paste in `pubspec.yaml` once.
 String fontsBlock(Brand brand) =>
@@ -75,8 +77,8 @@ String? updateFonts(Brand brand, String pubspec) {
 /// markers, as [updateFonts] does.
 ///
 /// Throws a [FileSystemException], before anything is written, when [dir] or
-/// a file the brand names is inside [brandAssetsDir], which this empties, or
-/// when the markers are broken.
+/// a file the brand names is inside [brandAssetsDir], which this empties, when
+/// one of the two yaml files is the app's own, or when the markers are broken.
 void writeBrandAssets(Brand brand, {required String dir, required String app}) {
   final (:files, :old) = _plan(brand, dir: dir, app: app);
   final out = Directory('$app/$brandAssetsDir');
@@ -183,15 +185,17 @@ List<String> staleBrandAssets(
     }
   }
 
+  // flutter_launcher_icons crashes on a platform the app does not have.
+  bool has(String platform) => Directory('$app/$platform').existsSync();
   // JSON strings are valid YAML double-quoted scalars.
   String asset(String path) => jsonEncode('$brandAssetsDir/$path');
   String color(BrandKey key) =>
       '"#${brand.colors[key]!.toRadixString(16).padLeft(6, '0').toUpperCase()}"';
   files['flutter_launcher_icons.yaml'] = utf8.encode('''
-# Written by `dart run brand_design_system:generate`; edits are overwritten.
+$_yamlHeader; edits are overwritten.
 flutter_launcher_icons:
-  android: true
-  ios: true
+  android: ${has('android')}
+  ios: ${has('ios')}
   remove_alpha_ios: true
   image_path: ${asset(brand.appIcon)}
   web:
@@ -201,7 +205,7 @@ flutter_launcher_icons:
     theme_color: ${color(BrandKey.brand600)}
 ''');
   files['flutter_native_splash.yaml'] = utf8.encode('''
-# Written by `dart run brand_design_system:generate`; edits are overwritten.
+$_yamlHeader; edits are overwritten.
 flutter_native_splash:
   color: ${color(BrandKey.brand50)}
   image: ${asset(brand.appIcon)}
@@ -210,6 +214,19 @@ flutter_native_splash:
     color: ${color(BrandKey.brand50)}
     color_dark: ${color(BrandKey.brand700)}
 ''');
+  for (final name in [
+    'flutter_launcher_icons.yaml',
+    'flutter_native_splash.yaml',
+  ]) {
+    final file = File('$app/$name');
+    final current = file.existsSync() ? file.readAsStringSync() : '';
+    if (current.isNotEmpty && !current.startsWith(_yamlHeader)) {
+      throw FileSystemException(
+        'not a file this wrote; move or delete it, to be replaced',
+        name,
+      );
+    }
+  }
   final pubspec = File('$app/pubspec.yaml');
   if (pubspec.existsSync()) {
     final before = pubspec.readAsStringSync();

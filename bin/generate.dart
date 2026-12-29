@@ -81,7 +81,10 @@ void main(List<String> args) {
       ..createSync(recursive: true)
       ..openSync(mode: FileMode.append).closeSync();
     writeBrandAssets(brand, dir: dir, app: '.');
-    file.writeAsStringSync(constants);
+    file
+      // Again: a folder of --out inside assets/brand/ was just emptied.
+      ..createSync(recursive: true)
+      ..writeAsStringSync(constants);
     if (brand.fontFiles.isNotEmpty && !fontsInPubspec) {
       stdout.writeln(
         'To register the fonts, paste this once in pubspec.yaml, under '
