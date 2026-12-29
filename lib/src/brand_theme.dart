@@ -13,6 +13,18 @@ import 'contrast.dart';
 /// roles the brand does not set come from [ColorScheme.fromSeed], and the text
 /// on each brand color is black or white, whichever is easier to read.
 ///
+/// Material also writes text in the primary color, such as the label of a
+/// [TextButton]. A primary or secondary color below WCAG AA (4.5:1) on any of
+/// the theme's surface containers is darkened in the light theme and lightened
+/// in the dark one, only until it passes. [BrandColors] keeps the exact color.
+///
+/// The adjusted color also fills widgets such as [FilledButton]; to fill them
+/// with the exact one, set [ThemeData.filledButtonTheme]. For text on
+/// [ColorScheme.primary] or [ColorScheme.secondary], use
+/// [ColorScheme.onPrimary] or [ColorScheme.onSecondary]: the generated
+/// `AppBrand.onBrand600` and `AppBrand.onAccent` are only for
+/// `AppBrand.brand600` and `AppBrand.accent`.
+///
 /// Both also carry the [BrandScales], for the app's own widgets: Material's
 /// keep their default shapes and elevations.
 ///
@@ -134,22 +146,46 @@ abstract final class BrandTheme {
     required Color primary,
     required Color primaryContainer,
   }) {
+    final seeded = ColorScheme.fromSeed(
+      seedColor: colors.brand600,
+      brightness: brightness,
+    );
+    // The container closest to the text: a color that reads on it also reads on
+    // the surface, a card and a dialog.
+    final background = seeded.surfaceContainerHighest;
+    final readablePrimary = _readableOn(background, primary);
+    final readableSecondary = _readableOn(background, colors.accent);
     final theme = ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: colors.brand600,
-        brightness: brightness,
-        primary: primary,
-        onPrimary: _textOn(primary),
+      colorScheme: seeded.copyWith(
+        primary: readablePrimary,
+        onPrimary: _textOn(readablePrimary),
         primaryContainer: primaryContainer,
         onPrimaryContainer: _textOn(primaryContainer),
-        secondary: colors.accent,
-        onSecondary: _textOn(colors.accent),
+        secondary: readableSecondary,
+        onSecondary: _textOn(readableSecondary),
       ),
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       extensions: [colors, scales],
     );
     return navigationColors ? _withNavigation(theme, colors) : theme;
+  }
+
+  /// [color], mixed with as little black or white as makes it pass
+  /// [minTextContrast] on [background].
+  static Color _readableOn(Color background, Color color) {
+    final surface = background.toARGB32();
+    final end = _textOn(background);
+    var result = color;
+    // Ends by 100, the plain black or white: see readableTextOn.
+    for (
+      var percent = 1;
+      contrastRatio(result.toARGB32(), surface) < minTextContrast;
+      percent++
+    ) {
+      result = Color.lerp(color, end, percent / 100)!;
+    }
+    return result;
   }
 
   static ThemeData _withNavigation(ThemeData theme, BrandColors colors) {
