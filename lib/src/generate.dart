@@ -9,10 +9,21 @@ import 'brand_constants.dart';
 /// `['--brand', 'brands/lumen', '--out', 'lib/app_brand.dart']`, from the
 /// app's root, reading the brand file with [keys].
 ///
+/// [nativeSplash] and [launcherIcons] are the app's own settings for
+/// `flutter_native_splash.yaml` and `flutter_launcher_icons.yaml`, such as
+/// `{'fullscreen': true, 'web': false}`: what does not depend on the brand. Each
+/// entry is added to the file, or replaces the generated one with the same key;
+/// a map, such as `android_12`, is merged key by key. The values are the ones
+/// JSON has, and `null` turns a generated entry off: `flutter_native_splash`
+/// ignores `background_image` unless `color` is null, and
+/// `background_image_dark` unless `color_dark` is.
+///
 /// A failure is reported on stderr and in [exitCode]; nothing is thrown.
 void generateBrand(
   List<String> args, {
   BrandKeyMap keys = const BrandKeyMap(),
+  Map<String, Object?> nativeSplash = const {},
+  Map<String, Object?> launcherIcons = const {},
 }) {
   final rest = [...args];
   String? option(String name) {
@@ -62,7 +73,13 @@ void generateBrand(
         pubspec.existsSync() &&
         updateFonts(brand, pubspec.readAsStringSync()) != null;
     // Also throws for whatever the run would refuse, before --out is created.
-    final staleAssets = staleBrandAssets(brand, dir: dir, app: '.');
+    final staleAssets = staleBrandAssets(
+      brand,
+      dir: dir,
+      app: '.',
+      nativeSplash: nativeSplash,
+      launcherIcons: launcherIcons,
+    );
     if (check) {
       Uri uri(String path) => File(path).absolute.uri.normalizePath();
       final stale = [
@@ -89,7 +106,13 @@ void generateBrand(
     file
       ..createSync(recursive: true)
       ..openSync(mode: FileMode.append).closeSync();
-    writeBrandAssets(brand, dir: dir, app: '.');
+    writeBrandAssets(
+      brand,
+      dir: dir,
+      app: '.',
+      nativeSplash: nativeSplash,
+      launcherIcons: launcherIcons,
+    );
     file
       // Again: a folder of --out inside assets/brand/ was just emptied.
       ..createSync(recursive: true)

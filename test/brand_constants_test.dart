@@ -404,6 +404,106 @@ void main() {
       );
     });
 
+    test("a script adds the app's own icon and splash settings", () {
+      writeBrand();
+      void run({
+        List<String> flags = const [],
+        Map<String, Object?> nativeSplash = const {
+          'fullscreen': true,
+          'web': false,
+          'color': '#000000',
+          'android_12': {'icon_background_color': '#FFFFFF'},
+        },
+      }) => IOOverrides.runZoned(
+        () => generateBrand(
+          ['--brand', '.', '--out', 'app_brand.dart', ...flags],
+          nativeSplash: nativeSplash,
+          launcherIcons: {
+            'min_sdk_android': 21,
+            'web': {'generate': false},
+            'macos': {'generate': true, 'image_path': 'mac.png'},
+          },
+        ),
+        stdout: () => out,
+        stderr: () => err,
+      );
+
+      run();
+
+      expect(
+        File('flutter_native_splash.yaml').readAsStringSync(),
+        endsWith('''
+flutter_native_splash:
+  color: "#000000"
+  image: "assets/brand/icon.png"
+  color_dark: "#1A120B"
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A120B"
+    icon_background_color: "#FFFFFF"
+  fullscreen: true
+  web: false
+'''),
+      );
+      expect(
+        File('flutter_launcher_icons.yaml').readAsStringSync(),
+        endsWith('''
+  web:
+    generate: false
+    image_path: "assets/brand/icon.png"
+    background_color: "#C25E00"
+    theme_color: "#C25E00"
+  min_sdk_android: 21
+  macos:
+    generate: true
+    image_path: "mac.png"
+'''),
+      );
+
+      run(flags: ['--check']);
+      expect(exitCode, 0);
+
+      run(flags: ['--check'], nativeSplash: {'fullscreen': true});
+      expect(err.lines, contains('  flutter_native_splash.yaml'));
+      expect(exitCode, 1);
+
+      // A map read from a YAML file has no String keys as far as Dart knows.
+      run(
+        nativeSplash: {
+          'android_12': <dynamic, dynamic>{'icon_background_color': '#FFFFFF'},
+        },
+      );
+      final written = File('flutter_native_splash.yaml').readAsStringSync();
+      expect(
+        written,
+        endsWith('''
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A120B"
+    icon_background_color: "#FFFFFF"
+'''),
+      );
+
+      run(
+        nativeSplash: {
+          'info_plist_files': {'ios/Runner/Info.plist'},
+        },
+      );
+      expect(err.lines.last, contains('info_plist_files: not a JSON value'));
+      expect(exitCode, 1);
+      expect(File('flutter_native_splash.yaml').readAsStringSync(), written);
+
+      // The tool ignores the background image unless the color is null.
+      run(nativeSplash: {'background_image': 'bg.png', 'color': null});
+      expect(
+        File('flutter_native_splash.yaml').readAsStringSync(),
+        allOf(
+          contains('\n  color: null\n'),
+          contains('\n  background_image: "bg.png"\n'),
+        ),
+      );
+    });
+
     test('without fonts, prints nothing to paste', () {
       writeBrand(fonts: false);
 

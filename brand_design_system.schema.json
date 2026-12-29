@@ -135,7 +135,27 @@
     "appIcon": {
       "type": "string",
       "pattern": "\\.[pP][nN][gG]\\s*$",
-      "description": "The launcher and splash icon, a square `.png`, as a path relative to the brand folder."
+      "description": "The launcher icon, a square `.png`, as a path relative to the brand folder. Default image of the splash screen."
+    },
+    "appIconForeground": {
+      "type": ["string", "null"],
+      "pattern": "(^|\\.[pP][nN][gG])\\s*$",
+      "description": "The foreground of the adaptive icon of Android 8 and newer, a square `.png` with a transparent background, as a path relative to the brand folder. Defaults to `appIcon`."
+    },
+    "appIconBackground": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "The background of the adaptive icon of Android 8 and newer, `#rrggbb` or a `{group.token}` of `tokens`. Defaults to `brand50`."
+    },
+    "splashImage": {
+      "type": ["string", "null"],
+      "pattern": "(^|\\.[pP][nN][gG])\\s*$",
+      "description": "The splash image, except on Android 12 and newer: a `.png`, as a path relative to the brand folder. Defaults to `appIcon`."
+    },
+    "splashImageAndroid12": {
+      "type": ["string", "null"],
+      "pattern": "(^|\\.[pP][nN][gG])\\s*$",
+      "description": "The splash image of Android 12 and newer, which crop it to a circle: a `.png`, 1152x1152 with the content inside a 768-pixel circle, as a path relative to the brand folder. Defaults to none: Android shows the launcher icon."
     },
     "webLoadingLogo": {
       "type": ["string", "null"],
