@@ -251,6 +251,22 @@ void main() {
       expect(exitCode, 0);
     });
 
+    test('warns about a favicon.ico, which it leaves alone', () {
+      writeBrand(accent: '#00695C', brand600: '#A84F00');
+      File('web/favicon.ico')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('other brand');
+      final warning = startsWith('Warning: web/favicon.ico: ');
+
+      runGenerate();
+      expect(err.lines, [warning]);
+      expect(File('web/favicon.ico').readAsStringSync(), 'other brand');
+
+      expect(check(), isEmpty);
+      expect(err.lines, [warning]);
+      expect(exitCode, 0);
+    });
+
     test('--check ignores CRLF only in the text files it writes', () {
       writeBrand();
       File('icon.png').writeAsStringSync('a\nb');

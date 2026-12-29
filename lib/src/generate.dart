@@ -80,6 +80,14 @@ void generateBrand(
       nativeSplash: nativeSplash,
       launcherIcons: launcherIcons,
     );
+    // An .ico needs resizing, which this package has no dependency for.
+    if (File('web/favicon.ico').existsSync()) {
+      stderr.writeln(
+        'Warning: web/favicon.ico: neither this command nor '
+        "flutter_launcher_icons writes it, so it can be another brand's. "
+        'Replace it, or delete it and use favicon.png.',
+      );
+    }
     if (check) {
       Uri uri(String path) => File(path).absolute.uri.normalizePath();
       final stale = [

@@ -2,6 +2,15 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## Unreleased
+
+### Fixes
+
+- The generator replaces `web/icons/apple-touch-icon.png`, when the app has one,
+  with `appIcon`, and warns about a `web/favicon.ico`, which it does not write:
+  both could keep the previous brand. `--check` fails until you run the
+  generator again if the first one is out of date (#53).
+
 ## 0.3.0
 
 A valid `brand.json` from 0.2.0 is read the same. The generated files change, so
