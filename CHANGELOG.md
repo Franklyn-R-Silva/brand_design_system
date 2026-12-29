@@ -4,14 +4,22 @@
 
 ## Unreleased
 
+A valid `brand.json` from 0.3.0 is read the same. The generated files change, so
+run the generator once after updating, or `--check` fails in CI.
+
 ### New features
 
+- New optional keys for the symbol of the logo alone, also in `AppBrand`:
+  `logoSymbol`, which defaults to none, and `logoSymbolDark`, which defaults to
+  `logoSymbol` (#57).
 - `BrandTheme.light` and `BrandTheme.dark` take `navigationColors: true`, which
   gives `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
   navigation colors. Off by default (#52).
 
 ### Fixes
 
+- A key in `ignoredKeys` is no longer read when it has the name of a key the
+  package knows, such as an app's own `logoSymbol` (#57).
 - `BrandTheme` darkens (light theme) or lightens (dark theme) a primary or
   secondary color below 4.5:1 on the surfaces, only until it passes, so button
   labels stay readable. It also fills widgets such as `FilledButton`: for text on

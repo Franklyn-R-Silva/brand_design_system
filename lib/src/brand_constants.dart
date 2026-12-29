@@ -22,12 +22,12 @@ const String generatedHeader =
 String brandConstants(Brand brand) {
   // JSON escapes are valid in a Dart string, which also needs $ escaped.
   String string(String text) => jsonEncode(text).replaceAll(r'$', r'\$');
-  String asset(String path) => string('$brandAssetsDir/$path');
+  String asset(String? path) =>
+      path == null ? 'null' : string('$brandAssetsDir/$path');
   String weights(List<BrandFont> fonts) => [
     for (final font in fonts)
       if (!font.italic) 'FontWeight.w${font.weight}',
   ].join(', ');
-  final logoDocument = brand.logoDocument;
   final out = StringBuffer('''
 $generatedHeader or a script
 // that calls it; edits are overwritten.
@@ -65,7 +65,9 @@ abstract final class AppBrand {
   static const String logoLight = ${asset(brand.logoLight)};
   static const String logoDark = ${asset(brand.logoDark)};
   static const String logoHorizontalDark = ${asset(brand.logoHorizontalDark)};
-  static const String? logoDocument = ${logoDocument == null ? null : asset(logoDocument)};
+  static const String? logoDocument = ${asset(brand.logoDocument)};
+  static const String? logoSymbol = ${asset(brand.logoSymbol)};
+  static const String? logoSymbolDark = ${asset(brand.logoSymbolDark)};
   static const String appIcon = ${asset(brand.appIcon)};
   static const List<String> fonts = [${brand.fontFiles.map(asset).join(', ')}];
 
