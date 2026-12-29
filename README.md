@@ -64,10 +64,13 @@ catalog built for the web.
 
 ## Generate the brand
 
-From your app's root, add the package and the two tools it configures:
+From your app's root, add the package and the two tools it configures.
+Keep the versions: without them, pub may pick releases too old for these commands.
 
 ```sh
-flutter pub add brand_design_system dev:flutter_launcher_icons dev:flutter_native_splash
+flutter pub add brand_design_system \
+  "dev:flutter_launcher_icons:^0.14.4" \
+  "dev:flutter_native_splash:^2.4.0"
 ```
 
 Create a [brand folder](#the-brand-file), such as `brands/lumen`, and run:
