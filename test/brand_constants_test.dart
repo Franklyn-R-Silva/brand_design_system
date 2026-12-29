@@ -25,6 +25,7 @@ void main() {
       jsonEncode({
         'id': 'lumen',
         'name': 'Lumen Bakery',
+        'shortName': r'''Lumen's "$1"''',
         'brand50': '#FFF4E5',
         'brand100': '#FFE0B2',
         'brand200': '#FFCC80',
@@ -79,6 +80,7 @@ void main() {
     );
     // The golden compiles, and its $ is not read as an interpolation.
     expect(AppBrand.logoLight, r'assets/brand/logos/light $1.png');
+    expect(AppBrand.shortName, r'''Lumen's "$1"''');
   });
 
   group('from the app root:', () {

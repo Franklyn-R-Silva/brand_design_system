@@ -5,6 +5,10 @@ import 'dart:ui' show Color, FontWeight;
 
 /// The brand this app was generated for.
 abstract final class AppBrand {
+  static const String id = "lumen";
+  static const String name = "Lumen Bakery";
+  static const String shortName = "Lumen's \"\$1\"";
+
   static const Color brand50 = Color(0xFFFFF4E5);
   static const Color brand100 = Color(0xFFFFE0B2);
   static const Color brand200 = Color(0xFFFFCC80);
