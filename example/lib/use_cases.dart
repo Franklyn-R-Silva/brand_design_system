@@ -303,31 +303,14 @@ class _NavigationBarState extends State<_NavigationBar> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<BrandColors>()!;
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        backgroundColor: colors.navigationBackground,
-        indicatorColor: colors.brand50,
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? colors.brand700
-                : colors.brand50,
-          ),
-        ),
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(color: colors.brand50, fontSize: 12),
-        ),
-      ),
-      child: NavigationBar(
-        selectedIndex: _selected,
-        onDestinationSelected: (index) => setState(() => _selected = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.storefront), label: 'Shop'),
-          NavigationDestination(icon: Icon(Icons.receipt), label: 'Orders'),
-          NavigationDestination(icon: Icon(Icons.person), label: 'Account'),
-        ],
-      ),
+    return NavigationBar(
+      selectedIndex: _selected,
+      onDestinationSelected: (index) => setState(() => _selected = index),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.storefront), label: 'Shop'),
+        NavigationDestination(icon: Icon(Icons.receipt), label: 'Orders'),
+        NavigationDestination(icon: Icon(Icons.person), label: 'Account'),
+      ],
     );
   }
 }

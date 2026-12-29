@@ -3,6 +3,7 @@ import 'package:brand_design_system/brand_design_system.dart';
 // which Flutter 3.32 (the minimum) lacks; switch when the minimum ships it.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'goldens/app_brand.dart';
@@ -173,6 +174,154 @@ void main() {
       }
     },
   );
+
+  group('navigationColors', () {
+    const white = Color(0xFFFFFFFF);
+    const black = Color(0xFF000000);
+    // White text on the background, black on the selected item.
+    final colors = _lumen.copyWith(navigationActive: AppBrand.brand50);
+
+    Color? background(WidgetTester tester, Type type) => tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.byType(type),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color;
+    TextStyle text(WidgetTester tester, String label) =>
+        tester.renderObject<RenderParagraph>(find.text(label)).text.style!;
+    Color? icon(WidgetTester tester, IconData data) =>
+        IconTheme.of(tester.element(find.byIcon(data))).color;
+
+    Widget bar() => NavigationBar(
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+        NavigationDestination(icon: Icon(Icons.person), label: 'Account'),
+        NavigationDestination(
+          icon: Icon(Icons.lock),
+          label: 'Admin',
+          enabled: false,
+        ),
+      ],
+    );
+    Widget rail() => NavigationRail(
+      selectedIndex: 0,
+      labelType: NavigationRailLabelType.all,
+      destinations: const [
+        NavigationRailDestination(icon: Icon(Icons.home), label: Text('Home')),
+        NavigationRailDestination(
+          icon: Icon(Icons.person),
+          label: Text('Account'),
+        ),
+      ],
+    );
+    Widget drawer() => const NavigationDrawer(
+      children: [
+        NavigationDrawerDestination(
+          icon: Icon(Icons.home),
+          label: Text('Home'),
+        ),
+        NavigationDrawerDestination(
+          icon: Icon(Icons.person),
+          label: Text('Account'),
+        ),
+      ],
+    );
+
+    for (final (type, build, selectedLabel) in [
+      (NavigationBar, bar, white),
+      (NavigationRail, rail, white),
+      (NavigationDrawer, drawer, black),
+    ]) {
+      testWidgets('colors the $type and keeps its text size', (tester) async {
+        Future<void> pump(ThemeData theme) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                body: Row(children: [Flexible(child: build())]),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        for (final brandTheme in [BrandTheme.light, BrandTheme.dark]) {
+          await pump(brandTheme(colors));
+          expect(
+            background(tester, type),
+            isNot(AppBrand.navigationBackground),
+          );
+          final plain = text(tester, 'Home');
+
+          await pump(brandTheme(colors, navigationColors: true));
+          expect(background(tester, type), AppBrand.navigationBackground);
+          final indicator = tester.widget<NavigationIndicator>(
+            find.byType(NavigationIndicator).first,
+          );
+          expect(indicator.color, AppBrand.brand50);
+          expect(icon(tester, Icons.home), black);
+          expect(icon(tester, Icons.person), white);
+          expect(text(tester, 'Account').color, white);
+          expect(text(tester, 'Home'), plain.copyWith(color: selectedLabel));
+          if (type == NavigationBar) {
+            expect(icon(tester, Icons.lock), white.withValues(alpha: 0.38));
+            expect(text(tester, 'Admin').color, icon(tester, Icons.lock));
+          }
+        }
+      });
+    }
+
+    test('marks the selected item when the brand sets no active color', () {
+      for (final background in [AppBrand.navigationBackground, white]) {
+        final theme = BrandTheme.light(
+          _lumen.copyWith(
+            navigationBackground: background,
+            navigationActive: background,
+          ),
+          navigationColors: true,
+        );
+        final indicator = theme.navigationBarTheme.indicatorColor!;
+        expect(indicator, isNot(background));
+        expect(indicator.a, 1);
+        expect(theme.navigationRailTheme.indicatorColor, indicator);
+        expect(theme.navigationDrawerTheme.indicatorColor, indicator);
+      }
+    });
+
+    test('shows the hover color only when the icons are readable on it', () {
+      Color? overlay(BrandColors colors, Set<WidgetState> states) =>
+          BrandTheme.light(
+            colors,
+            navigationColors: true,
+          ).navigationBarTheme.overlayColor!.resolve(states);
+      Color? hover(BrandColors colors) =>
+          overlay(colors, {WidgetState.hovered});
+      final tint = white.withValues(alpha: 0.08);
+
+      expect(hover(_lumen), AppBrand.navigationHover);
+      // The selected icon is black, unreadable on the dark hover color.
+      expect(hover(colors), tint);
+      // The other icons are white, unreadable on a light one.
+      expect(hover(_lumen.copyWith(navigationHover: white)), tint);
+      // Not set by the brand.
+      expect(
+        hover(_lumen.copyWith(navigationHover: AppBrand.navigationBackground)),
+        tint,
+      );
+
+      // Keyboard focus and a press show on the brand's background too.
+      final strong = white.withValues(alpha: 0.1);
+      expect(overlay(_lumen, {WidgetState.focused}), strong);
+      expect(
+        overlay(_lumen, {WidgetState.hovered, WidgetState.pressed}),
+        strong,
+      );
+    });
+  });
 
   group('BrandTheme.textTheme', () {
     TextTheme textTheme({
