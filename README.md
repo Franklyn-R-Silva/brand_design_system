@@ -39,8 +39,9 @@ brand is picked when you build:
   a [design tokens file](#take-the-colors-from-design-tokens), every referenced
   file present, required keys not empty, with defaults for the optional ones.
 - **Generator.** A command-line tool writes a Dart class with the colors as
-  `const Color` and the asset paths as `const String`, so `const` widgets stay
-  `const`, and copies only the chosen brand's files into the app's assets.
+  `const Color` and the names and asset paths as `const String`, so `const`
+  widgets stay `const`, and copies only the chosen brand's files into the app's
+  assets.
 - **Runtime helpers.** A `ThemeExtension` with the brand colors, another with
   its spacing, corner radius and elevation, a light and a dark theme built from
   the colors, and a logo widget that picks the variant for the current
@@ -85,7 +86,7 @@ dart run flutter_native_splash:create
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/generate.gif"
-    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors, the text color for each, the spacing, radius and elevation steps, the asset paths and the font families."
+    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the brand's names, the const colors, the text color for each, the spacing, radius and elevation steps, the asset paths and the font families."
     width="860"
   />
 </p>
@@ -140,8 +141,8 @@ These keys are optional:
 | `tokens` | The file the colors [come from](#take-the-colors-from-design-tokens) | None |
 | `fonts`, `spacing`, `radius`, `elevation` | See below | No fonts, and the steps below |
 
-`id`, `name`, `shortName` and `company` are not in the generated class; a script
-can read them with [`Brand.load`](#use-a-brand-file-you-already-have).
+`company` is not in the generated class; a script can read it with
+[`Brand.load`](#use-a-brand-file-you-already-have).
 
 `fonts` has one family for titles and one for body text. Each file has a
 `weight`, from 100 to 900 in hundreds (400 by default), and may be `italic`. A
@@ -249,10 +250,11 @@ The command:
   The Android and iOS icons are on only if the app has an `android/` or `ios/`
   folder. If the app already has its own version of one of these files, the
   command refuses to run;
-- writes the `--out` file with one class, `AppBrand`: every color as a
-  `const Color`, the text color that reads on each, black or white (`onBrand50`,
-  `onAccent`, `onNavigationActive` and so on), every step of the three scales as
-  a `const double` (`spacingSmall`, `radiusMedium`,
+- writes the `--out` file with one class, `AppBrand`: the brand's `id`, `name`
+  and `shortName` (`name` when the file has none) as `const String`s, every
+  color as a `const Color`, the text color that reads on each, black or white
+  (`onBrand50`, `onAccent`, `onNavigationActive` and so on), every step of the
+  three scales as a `const double` (`spacingSmall`, `radiusMedium`,
   `elevationLevel1`), the paths of the logos, the icon and the fonts in
   `assets/brand/` as `const String`s, and the name and upright weights of the
   two font families, so `const` widgets stay `const`. Every run overwrites this
@@ -431,6 +433,7 @@ final brandText = BrandTheme.textTheme(
 );
 
 MaterialApp(
+  title: AppBrand.name,
   theme: BrandTheme.light(
     brandColors,
     textTheme: brandText,
@@ -447,7 +450,7 @@ MaterialApp(
         light: AppBrand.logoLight,
         dark: AppBrand.logoDark,
         height: 48,
-        semanticLabel: 'Lumen Bakery',
+        semanticLabel: AppBrand.name,
       ),
     ),
   ),
