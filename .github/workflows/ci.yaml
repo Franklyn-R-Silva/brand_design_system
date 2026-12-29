@@ -116,10 +116,10 @@ jobs:
       # pub.dev scores every upload with pana, and a lost point is only seen
       # after the version is published for good. Unpinned on purpose: pub.dev
       # always scores with the latest pana. Threshold 0 fails on any point below
-      # the maximum. A `screenshots:` entry in pubspec.yaml would also need the
-      # `webp` apt package here.
+      # the maximum. pana reads the pubspec's `screenshots:` with the webp tools.
       - name: Score the package as pub.dev will
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq webp
           dart pub global activate pana
           dart pub global run pana --exit-code-threshold 0
 

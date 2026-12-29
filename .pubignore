@@ -21,6 +21,8 @@ pubspec.lock
 # URL. An image listed under `screenshots:` in pubspec.yaml, which pub.dev reads
 # from the archive, gets a `!screenshots/<file>` line here.
 screenshots/*
+!screenshots/catalog.gif
+!screenshots/generate.gif
 
 # The source of the README banner.
 tool/
