@@ -286,6 +286,10 @@ The command:
   there once, as in `<img src="loading_logo.png">`: when the next brand's logo
   has another image extension, the command changes it there, and nothing else in
   the page;
+- replaces `web/icons/apple-touch-icon.png`, if the app has one, with `appIcon`,
+  even when your `launcherIcons` turn the web icons off or change their image.
+  It only warns about a `web/favicon.ico`, which can still be another brand's:
+  replace it yourself, or delete it and use `favicon.png`;
 - writes `flutter_launcher_icons.yaml` (icon, Android's adaptive icon, web
   favicon on `brand600`) and `flutter_native_splash.yaml` (the splash image on
   `splashBackground`, and on `splashBackgroundDark` in dark mode), which those

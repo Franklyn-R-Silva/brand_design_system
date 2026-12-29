@@ -247,6 +247,20 @@ flutter_native_splash:
     expect(index.lastModifiedSync(), old);
   });
 
+  test('replaces an apple-touch-icon.png the app has', () {
+    final brand = writeBrand();
+    const path = 'web/icons/apple-touch-icon.png';
+    File('$app/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('other brand');
+    expect(staleBrandAssets(brand, dir: dir, app: app), contains(path));
+
+    writeBrandAssets(brand, dir: dir, app: app);
+
+    expect(read(path), 'icon.png');
+    expect(staleBrandAssets(brand, dir: dir, app: app), isEmpty);
+  });
+
   test('copies the horizontal and the document logo and the symbols', () {
     writeBrand();
     final file = File('$dir/brand.json');

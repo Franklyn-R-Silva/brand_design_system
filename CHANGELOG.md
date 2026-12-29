@@ -28,6 +28,10 @@ run the generator once after updating, or `--check` fails in CI.
 - In `web/index.html`, the generator leaves alone an image of the app that is
   also called `loading_logo`, in `assets/` or in a folder of `web/` with a space
   or an accent (#64).
+- The generator replaces `web/icons/apple-touch-icon.png`, when the app has one,
+  with `appIcon`, and warns about a `web/favicon.ico`, which it does not write:
+  both could keep the previous brand. `--check` fails until you run the
+  generator again if the first one is out of date (#53).
 
 ## 0.3.0
 

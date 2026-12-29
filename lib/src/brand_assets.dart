@@ -149,9 +149,11 @@ String? updateFonts(Brand brand, String pubspec) {
 /// Its logos, icon, splash images and fonts go to [brandAssetsDir], keeping
 /// their paths, so the other brands never reach the binary. Its web loading
 /// logo goes to `web/loading_logo.<ext>` when the app has a `web/` folder, and
-/// `web/index.html` gets the new extension where it names that file. Then it
-/// writes `flutter_launcher_icons.yaml` and `flutter_native_splash.yaml` from
-/// the images and the colors, with the app's own [launcherIcons] and
+/// `web/index.html` gets the new extension where it names that file. Its icon
+/// replaces `web/icons/apple-touch-icon.png`, when the app has one, whatever
+/// [launcherIcons] says about the web. Then it writes
+/// `flutter_launcher_icons.yaml` and `flutter_native_splash.yaml` from the
+/// images and the colors, with the app's own [launcherIcons] and
 /// [nativeSplash] on top, and updates the fonts in a `pubspec.yaml` with the
 /// markers, as [updateFonts] does.
 ///
@@ -290,6 +292,11 @@ List<String> staleBrandAssets(
       if (name == 'loading_logo' || name.startsWith('loading_logo.')) {
         old.add(file);
       }
+    }
+    // flutter_launcher_icons does not write this one.
+    const touchIcon = 'web/icons/apple-touch-icon.png';
+    if (File('$app/$touchIcon').existsSync()) {
+      files[touchIcon] = File('$dir/${brand.appIcon}').readAsBytesSync();
     }
     final index = File('${web.path}/index.html');
     // shortcut: a logo without an image extension leaves index.html alone,
