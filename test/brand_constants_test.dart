@@ -44,6 +44,7 @@ void main() {
         'splashBackgroundDark': '#1A120B',
         'logoLight': r'logos/light $1.png',
         'logoDark': 'logos/dark.png',
+        'logoSymbol': 'logos/symbol.svg',
         'appIcon': 'icon.png',
         'spacing': {'medium': 14},
         'radius': {'medium': 10, 'large': 14.5},
@@ -64,6 +65,7 @@ void main() {
     for (final path in [
       r'logos/light $1.png',
       'logos/dark.png',
+      'logos/symbol.svg',
       'icon.png',
       'fonts/Lumen-Regular.ttf',
       'fonts/Lumen-Italic.ttf',
@@ -89,17 +91,23 @@ void main() {
     expect(AppBrand.shortName, r'''Lumen's "$1"''');
   });
 
-  test('writes a null document logo for a brand without one', () {
+  test('writes a null document logo and symbol for a brand without them', () {
     writeBrand();
     final file = File('${dir.path}/brand.json');
     file.writeAsStringSync(
-      file.readAsStringSync().replaceFirst(r'light $1.png', 'light.svg'),
+      file
+          .readAsStringSync()
+          .replaceFirst(r'light $1.png', 'light.svg')
+          .replaceFirst('logos/symbol.svg', ''),
     );
     File('${dir.path}/logos/light.svg').createSync();
 
     expect(
       brandConstants(Brand.load(dir.path)),
-      contains('static const String? logoDocument = null;'),
+      allOf([
+        for (final name in ['logoDocument', 'logoSymbol', 'logoSymbolDark'])
+          contains('static const String? $name = null;'),
+      ]),
     );
   });
 
@@ -285,6 +293,7 @@ void main() {
         'assets/brand/icon.png',
         'assets/brand/logos/dark.png',
         r'assets/brand/logos/light $1.png',
+        'assets/brand/logos/symbol.svg',
         'flutter_launcher_icons.yaml',
         'flutter_native_splash.yaml',
         'web/loading_logo.png',

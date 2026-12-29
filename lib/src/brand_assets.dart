@@ -234,6 +234,8 @@ List<String> staleBrandAssets(
     brand.logoDark,
     brand.logoHorizontalDark,
     ?brand.logoDocument,
+    ?brand.logoSymbol,
+    ?brand.logoSymbolDark,
     brand.appIcon,
     brand.appIconForeground,
     brand.splashImage,

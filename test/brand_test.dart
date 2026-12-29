@@ -48,7 +48,13 @@ void main() {
       throwsA(isA<BrandException>().having((e) => e.key, 'key', key));
 
   test('reads every key', () {
-    for (final name in ['front.png', 'splash.png', 'splash12.png']) {
+    for (final name in [
+      'symbol.svg',
+      'symbol_dark.svg',
+      'front.png',
+      'splash.png',
+      'splash12.png',
+    ]) {
       File('${dir.path}/$name').createSync();
     }
     final brand = read({
@@ -63,6 +69,8 @@ void main() {
       'logoDark': 'logo_dark.svg',
       'logoHorizontalDark': 'loading.svg',
       'logoDocument': 'icon.png',
+      'logoSymbol': 'symbol.svg',
+      'logoSymbolDark': 'symbol_dark.svg',
       'appIconForeground': 'front.png',
       'appIconBackground': '#263238',
       'splashImage': 'splash.png',
@@ -117,6 +125,8 @@ void main() {
     expect(brand.logoDark, 'logo_dark.svg');
     expect(brand.logoHorizontalDark, 'loading.svg');
     expect(brand.logoDocument, 'icon.png');
+    expect(brand.logoSymbol, 'symbol.svg');
+    expect(brand.logoSymbolDark, 'symbol_dark.svg');
     expect(brand.appIcon, 'icon.png');
     expect(brand.appIconForeground, 'front.png');
     expect(brand.appIconBackground, 0x263238);
@@ -325,6 +335,8 @@ void main() {
     expect(brand.company, 'Lumen Market');
     expect(brand.logoHorizontalDark, 'logo.svg');
     expect(brand.logoDocument, isNull);
+    expect(brand.logoSymbol, isNull);
+    expect(brand.logoSymbolDark, isNull);
     expect(brand.appIconForeground, 'icon.png');
     expect(brand.appIconBackground, 0xE8F5E9);
     expect(brand.splashImage, 'icon.png');
@@ -388,6 +400,19 @@ void main() {
         () => read({...minimal(), 'logoDocument': bad}),
         failsOn('logoDocument'),
       );
+    }
+  });
+
+  test('the dark symbol defaults to the symbol, not the other way around', () {
+    final light = read({...minimal(), 'logoSymbol': 'logo.svg'});
+    expect(light.logoSymbolDark, 'logo.svg');
+
+    final dark = read({...minimal(), 'logoSymbolDark': 'logo_dark.svg'});
+    expect(dark.logoSymbol, isNull);
+    expect(dark.logoSymbolDark, 'logo_dark.svg');
+
+    for (final key in ['logoSymbol', 'logoSymbolDark']) {
+      expect(() => read({...minimal(), key: 'missing.svg'}), failsOn(key));
     }
   });
 
@@ -831,6 +856,21 @@ void main() {
         () => readIgnoring({'com.example'}),
         failsOn('fonts.title[0].format'),
       );
+    });
+
+    test('does not read an ignored key with the name of a brand key', () {
+      final brand = Brand.fromJson(
+        {
+          ...minimal(),
+          'logoSymbol': {'app': 'own'},
+          'spacing': 'wide',
+        },
+        dir: dir.path,
+        keys: const BrandKeyMap(ignoredKeys: {'logoSymbol', 'spacing'}),
+      );
+
+      expect(brand.logoSymbol, isNull);
+      expect(brand.scales[BrandKey.spacing]!['medium'], 16);
     });
 
     test('reads a scale mapped into the fonts object', () {

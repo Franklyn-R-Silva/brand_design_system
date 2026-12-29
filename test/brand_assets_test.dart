@@ -242,15 +242,19 @@ flutter_native_splash:
     expect(index.lastModifiedSync(), old);
   });
 
-  test('copies the horizontal and the document logo', () {
+  test('copies the horizontal and the document logo and the symbols', () {
     writeBrand();
     final file = File('$dir/brand.json');
     final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
     json['logoHorizontalDark'] = 'logos/wide.svg';
     json['logoDocument'] = 'logos/print.jpg';
+    json['logoSymbol'] = 'logos/symbol.svg';
+    json['logoSymbolDark'] = 'logos/symbol_dark.svg';
     file.writeAsStringSync(jsonEncode(json));
     File('$dir/logos/wide.svg').createSync();
     File('$dir/logos/print.jpg').createSync();
+    File('$dir/logos/symbol.svg').createSync();
+    File('$dir/logos/symbol_dark.svg').createSync();
 
     writeBrandAssets(Brand.load(dir), dir: dir, app: app);
 
@@ -258,6 +262,8 @@ flutter_native_splash:
       files('$brandAssetsDir/logos'),
       containsAll([
         '$brandAssetsDir/logos/print.jpg',
+        '$brandAssetsDir/logos/symbol.svg',
+        '$brandAssetsDir/logos/symbol_dark.svg',
         '$brandAssetsDir/logos/wide.svg',
       ]),
     );

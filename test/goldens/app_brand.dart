@@ -62,6 +62,8 @@ abstract final class AppBrand {
   static const String logoDark = "assets/brand/logos/dark.png";
   static const String logoHorizontalDark = "assets/brand/logos/dark.png";
   static const String? logoDocument = "assets/brand/logos/light \$1.png";
+  static const String? logoSymbol = "assets/brand/logos/symbol.svg";
+  static const String? logoSymbolDark = "assets/brand/logos/symbol.svg";
   static const String appIcon = "assets/brand/icon.png";
   static const List<String> fonts = ["assets/brand/fonts/Lumen-Bold.ttf", "assets/brand/fonts/Lumen-Regular.ttf", "assets/brand/fonts/Lumen-Italic.ttf"];
 

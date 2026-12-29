@@ -137,6 +137,8 @@ These keys are optional:
 | `logoDark` | The logo for dark backgrounds | `logoLight` |
 | `logoHorizontalDark` | The horizontal logo for dark backgrounds, such as a menu's header | `logoDark` |
 | `logoDocument` | The logo for documents, such as a PDF: a `.png` or `.jpg` | `logoLight` if it is one of these, or no logo |
+| `logoSymbol` | The symbol of the logo alone, such as for a loading animation, a collapsed menu or an avatar | None: `null` in `AppBrand` |
+| `logoSymbolDark` | The symbol for dark backgrounds | `logoSymbol` |
 | `appIconForeground`, `appIconBackground` | The [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) of Android 8 and newer: a square `.png` with a transparent background, and a color | `appIcon` and `brand50` |
 | `splashImage` | The splash image, a `.png`, except on Android 12 and newer | `appIcon` |
 | `splashImageAndroid12` | The splash image of Android 12 and newer, which crop it to a circle: a 1152x1152 `.png` with the content inside a 768-pixel circle | None: Android shows the launcher icon |

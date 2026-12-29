@@ -2,6 +2,22 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## Unreleased
+
+A valid `brand.json` from 0.3.0 is read the same. The generated files change, so
+run the generator once after updating, or `--check` fails in CI.
+
+### New features
+
+- New optional keys for the symbol of the logo alone, also in `AppBrand`:
+  `logoSymbol`, which defaults to none, and `logoSymbolDark`, which defaults to
+  `logoSymbol` (#57).
+
+### Fixes
+
+- A key in `ignoredKeys` is no longer read when it has the name of a key the
+  package knows, such as an app's own `logoSymbol` (#57).
+
 ## 0.3.0
 
 A valid `brand.json` from 0.2.0 is read the same. The generated files change, so
