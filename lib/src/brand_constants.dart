@@ -76,16 +76,24 @@ abstract final class AppBrand {
 /// leaves white text below [minTextContrast].
 ///
 /// `brand50` to `brand500` are not checked: the light end of a scale fails
-/// against white by design. Each color is named as [keys] has it.
+/// against white by design. `navigationActive` and `navigationHover` are only
+/// checked when they differ from `navigationBackground`, their default. Each
+/// color is named as [keys] has it.
 List<String> contrastWarnings(
   Brand brand, {
   BrandKeyMap keys = const BrandKeyMap(),
 }) => [
-  for (final key in const [
+  for (final key in [
     BrandKey.brand600,
     BrandKey.brand700,
     BrandKey.accent,
     BrandKey.navigationBackground,
+    for (final item in const [
+      BrandKey.navigationActive,
+      BrandKey.navigationHover,
+    ])
+      if (brand.colors[item] != brand.colors[BrandKey.navigationBackground])
+        item,
   ])
     if (contrastRatio(brand.colors[key]!, 0xFFFFFF) case final ratio
         when ratio < minTextContrast)

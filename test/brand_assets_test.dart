@@ -130,6 +130,30 @@ flutter_native_splash:
 ''');
   });
 
+  test('puts the splash on its own colors', () {
+    writeBrand();
+    final file = File('$dir/brand.json');
+    final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    json['splashBackground'] = '#FFFFFF';
+    json['splashBackgroundDark'] = '#1a120b';
+    file.writeAsStringSync(jsonEncode(json));
+
+    writeBrandAssets(Brand.load(dir), dir: dir, app: app);
+
+    expect(
+      read('flutter_native_splash.yaml'),
+      endsWith('''
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: "assets/brand/icon.png"
+  color_dark: "#1A120B"
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A120B"
+'''),
+    );
+  });
+
   test('copies the horizontal and the document logo', () {
     writeBrand();
     final file = File('$dir/brand.json');

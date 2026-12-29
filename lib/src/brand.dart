@@ -57,6 +57,20 @@ enum BrandKey {
   /// The navigation background, `#rrggbb`. Defaults to [brand600].
   navigationBackground,
 
+  /// The background of the active navigation item, `#rrggbb`. Defaults to
+  /// [navigationBackground].
+  navigationActive,
+
+  /// The background of the hovered navigation item, `#rrggbb`. Defaults to
+  /// [navigationBackground].
+  navigationHover,
+
+  /// The splash background in light mode, `#rrggbb`. Defaults to [brand50].
+  splashBackground,
+
+  /// The splash background in dark mode, `#rrggbb`. Defaults to [brand700].
+  splashBackgroundDark,
+
   /// The logo for light backgrounds, relative to the brand folder. Required.
   logoLight,
 
@@ -378,10 +392,10 @@ class Brand {
           ? end
           : _step(colors[_scaleAndAccent[i - 1]]!, end, next - i + 1);
     }
-    final navigation = optional(BrandKey.navigationBackground);
-    colors[BrandKey.navigationBackground] = navigation == null
-        ? colors[BrandKey.brand600]!
-        : color(BrandKey.navigationBackground, navigation);
+    for (final MapEntry(:key, value: defaultKey) in _defaultColors.entries) {
+      final text = optional(key);
+      colors[key] = text == null ? colors[defaultKey]! : color(key, text);
+    }
 
     final name = required(BrandKey.name);
     final logoLight = file(
@@ -544,6 +558,15 @@ class Brand {
     BrandKey.brand400,
   };
 
+  // In the order they are read: a default comes before the color that uses it.
+  static const _defaultColors = {
+    BrandKey.navigationBackground: BrandKey.brand600,
+    BrandKey.navigationActive: BrandKey.navigationBackground,
+    BrandKey.navigationHover: BrandKey.navigationBackground,
+    BrandKey.splashBackground: BrandKey.brand50,
+    BrandKey.splashBackgroundDark: BrandKey.brand700,
+  };
+
   static final _documentImage = RegExp(r'\.(png|jpe?g)$', caseSensitive: false);
 
   // The color after [from] on a way of [steps] even steps to [to].
@@ -595,7 +618,7 @@ class Brand {
   final String company;
 
   /// Every color as `0xRRGGBB`, keyed from [BrandKey.brand50] to
-  /// [BrandKey.navigationBackground].
+  /// [BrandKey.splashBackgroundDark].
   final Map<BrandKey, int> colors;
 
   /// The logo for light backgrounds, relative to the brand folder.

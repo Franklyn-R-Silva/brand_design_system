@@ -11,6 +11,11 @@ import 'package:flutter/material.dart';
 @immutable
 class BrandColors extends ThemeExtension<BrandColors> {
   /// Creates the brand's colors, usually from the generated `AppBrand`.
+  ///
+  /// [navigationActive] and [navigationHover] default to
+  /// [navigationBackground], [splashBackground] to [brand50] and
+  /// [splashBackgroundDark] to [brand700]. They do not read the brand file: pass
+  /// the constants of `AppBrand` to use the ones it sets.
   const BrandColors({
     required this.brand50,
     required this.brand100,
@@ -22,7 +27,14 @@ class BrandColors extends ThemeExtension<BrandColors> {
     required this.brand700,
     required this.accent,
     required this.navigationBackground,
-  });
+    Color? navigationActive,
+    Color? navigationHover,
+    Color? splashBackground,
+    Color? splashBackgroundDark,
+  }) : navigationActive = navigationActive ?? navigationBackground,
+       navigationHover = navigationHover ?? navigationBackground,
+       splashBackground = splashBackground ?? brand50,
+       splashBackgroundDark = splashBackgroundDark ?? brand700;
 
   /// The lightest color of the brand scale.
   final Color brand50;
@@ -54,6 +66,22 @@ class BrandColors extends ThemeExtension<BrandColors> {
   /// The navigation background.
   final Color navigationBackground;
 
+  /// The background of the active navigation item.
+  final Color navigationActive;
+
+  /// The background of the hovered navigation item.
+  final Color navigationHover;
+
+  /// The splash background in light mode.
+  final Color splashBackground;
+
+  /// The splash background in dark mode.
+  final Color splashBackgroundDark;
+
+  /// A copy with the given colors.
+  ///
+  /// The others stay as they are, even one that took its default: with a new
+  /// [navigationBackground], pass [navigationActive] and [navigationHover] too.
   @override
   BrandColors copyWith({
     Color? brand50,
@@ -66,6 +94,10 @@ class BrandColors extends ThemeExtension<BrandColors> {
     Color? brand700,
     Color? accent,
     Color? navigationBackground,
+    Color? navigationActive,
+    Color? navigationHover,
+    Color? splashBackground,
+    Color? splashBackgroundDark,
   }) => BrandColors(
     brand50: brand50 ?? this.brand50,
     brand100: brand100 ?? this.brand100,
@@ -77,6 +109,10 @@ class BrandColors extends ThemeExtension<BrandColors> {
     brand700: brand700 ?? this.brand700,
     accent: accent ?? this.accent,
     navigationBackground: navigationBackground ?? this.navigationBackground,
+    navigationActive: navigationActive ?? this.navigationActive,
+    navigationHover: navigationHover ?? this.navigationHover,
+    splashBackground: splashBackground ?? this.splashBackground,
+    splashBackgroundDark: splashBackgroundDark ?? this.splashBackgroundDark,
   );
 
   @override
@@ -96,6 +132,13 @@ class BrandColors extends ThemeExtension<BrandColors> {
       navigationBackground: mix(
         navigationBackground,
         other.navigationBackground,
+      ),
+      navigationActive: mix(navigationActive, other.navigationActive),
+      navigationHover: mix(navigationHover, other.navigationHover),
+      splashBackground: mix(splashBackground, other.splashBackground),
+      splashBackgroundDark: mix(
+        splashBackgroundDark,
+        other.splashBackgroundDark,
       ),
     );
   }

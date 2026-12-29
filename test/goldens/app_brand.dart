@@ -16,6 +16,10 @@ abstract final class AppBrand {
   static const Color brand700 = Color(0xFF8A3F00);
   static const Color accent = Color(0xFF00897B);
   static const Color navigationBackground = Color(0xFF00004D);
+  static const Color navigationActive = Color(0xFF1A1A80);
+  static const Color navigationHover = Color(0xFF0D0D66);
+  static const Color splashBackground = Color(0xFFFFFFFF);
+  static const Color splashBackgroundDark = Color(0xFF1A120B);
 
   static const Color onBrand50 = Color(0xFF000000);
   static const Color onBrand100 = Color(0xFF000000);
@@ -27,6 +31,10 @@ abstract final class AppBrand {
   static const Color onBrand700 = Color(0xFFFFFFFF);
   static const Color onAccent = Color(0xFF000000);
   static const Color onNavigationBackground = Color(0xFFFFFFFF);
+  static const Color onNavigationActive = Color(0xFFFFFFFF);
+  static const Color onNavigationHover = Color(0xFFFFFFFF);
+  static const Color onSplashBackground = Color(0xFF000000);
+  static const Color onSplashBackgroundDark = Color(0xFFFFFFFF);
 
   static const double spacingExtraSmall = 4.0;
   static const double spacingSmall = 8.0;
