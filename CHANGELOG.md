@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### New features
+
+- `BrandTheme.light` and `BrandTheme.dark` take `navigationColors: true`, which
+  gives `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
+  navigation colors. Off by default (#52).
+
 ### Fixes
 
 - In `web/index.html`, the generator leaves alone an image of the app that is

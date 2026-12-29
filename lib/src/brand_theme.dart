@@ -15,6 +15,22 @@ import 'contrast.dart';
 ///
 /// Both also carry the [BrandScales], for the app's own widgets: Material's
 /// keep their default shapes and elevations.
+///
+/// With `navigationColors: true`, [NavigationBar], [NavigationRail] and
+/// [NavigationDrawer] take the brand's navigation colors, the same in both
+/// themes: [BrandColors.navigationBackground] behind them and
+/// [BrandColors.navigationActive] behind the selected item, with black or white
+/// icons and labels. A brand whose active color is the background, the default,
+/// gets a tint of the background there instead, so the selection still shows.
+/// [BrandColors.navigationHover] shows only in the [NavigationBar], also over
+/// the selected item, and only when the icons stay readable on it: Material has
+/// no hover color for the other two. Without the option, all three keep
+/// Material's colors.
+///
+/// Two cases of the [NavigationRail] are out of the theme's reach. A disabled
+/// destination keeps Material's gray, which can be hard to read on the brand's
+/// background, and a rail with `useIndicator: false` needs its own
+/// `selectedIconTheme`, since the theme's is meant for the active color.
 abstract final class BrandTheme {
   /// The light theme: `brand600` as the primary color, `brand100` as its
   /// container and the accent as the secondary color. [textTheme] usually
@@ -23,8 +39,10 @@ abstract final class BrandTheme {
     BrandColors colors, {
     TextTheme? textTheme,
     BrandScales scales = const BrandScales(),
+    bool navigationColors = false,
   }) => _theme(
     colors,
+    navigationColors: navigationColors,
     scales: scales,
     textTheme: textTheme,
     brightness: Brightness.light,
@@ -39,8 +57,10 @@ abstract final class BrandTheme {
     BrandColors colors, {
     TextTheme? textTheme,
     BrandScales scales = const BrandScales(),
+    bool navigationColors = false,
   }) => _theme(
     colors,
+    navigationColors: navigationColors,
     scales: scales,
     textTheme: textTheme,
     brightness: Brightness.dark,
@@ -107,26 +127,108 @@ abstract final class BrandTheme {
 
   static ThemeData _theme(
     BrandColors colors, {
+    required bool navigationColors,
     required BrandScales scales,
     required TextTheme? textTheme,
     required Brightness brightness,
     required Color primary,
     required Color primaryContainer,
-  }) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: colors.brand600,
-      brightness: brightness,
-      primary: primary,
-      onPrimary: _textOn(primary),
-      primaryContainer: primaryContainer,
-      onPrimaryContainer: _textOn(primaryContainer),
-      secondary: colors.accent,
-      onSecondary: _textOn(colors.accent),
-    ),
-    textTheme: textTheme,
-    primaryTextTheme: textTheme,
-    extensions: [colors, scales],
-  );
+  }) {
+    final theme = ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: colors.brand600,
+        brightness: brightness,
+        primary: primary,
+        onPrimary: _textOn(primary),
+        primaryContainer: primaryContainer,
+        onPrimaryContainer: _textOn(primaryContainer),
+        secondary: colors.accent,
+        onSecondary: _textOn(colors.accent),
+      ),
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
+      extensions: [colors, scales],
+    );
+    return navigationColors ? _withNavigation(theme, colors) : theme;
+  }
+
+  static ThemeData _withNavigation(ThemeData theme, BrandColors colors) {
+    final background = colors.navigationBackground;
+    final hover = colors.navigationHover;
+    final onBackground = _textOn(background);
+    // The default is the background itself, which would hide the selection.
+    final active = colors.navigationActive == background
+        ? Color.alphaBlend(onBackground.withValues(alpha: 0.16), background)
+        : colors.navigationActive;
+    final onActive = _textOn(active);
+
+    // A label style replaces Material's whole style, so it needs the size too.
+    final text = ThemeData.localize(
+      theme,
+      theme.typography.englishLike,
+    ).textTheme;
+    final label = text.labelMedium!.copyWith(color: onBackground);
+
+    Color stateColor(Set<WidgetState> states) =>
+        states.contains(WidgetState.disabled)
+        ? onBackground.withValues(alpha: 0.38)
+        : states.contains(WidgetState.selected)
+        ? onActive
+        : onBackground;
+    IconThemeData icon(Color color) => IconThemeData(size: 24, color: color);
+    final icons = WidgetStateProperty.resolveWith(
+      (states) => icon(stateColor(states)),
+    );
+
+    // The icon does not change on hover, and the hover color also covers the
+    // selected item's background.
+    final showHover =
+        hover != background &&
+        [onBackground, onActive].every(
+          (color) =>
+              contrastRatio(color.toARGB32(), hover.toARGB32()) >=
+              minTextContrast,
+        );
+
+    return theme.copyWith(
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: background,
+        indicatorColor: active,
+        iconTheme: icons,
+        // Below the indicator, so on the background even when selected.
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => label.copyWith(
+            color: stateColor(states.difference({WidgetState.selected})),
+          ),
+        ),
+        // Material's own overlays are black in the light theme, invisible on a
+        // dark background. The first match wins, so a press shows over a hover.
+        overlayColor: WidgetStateProperty.fromMap({
+          WidgetState.pressed: onBackground.withValues(alpha: 0.1),
+          WidgetState.hovered: showHover
+              ? hover
+              : onBackground.withValues(alpha: 0.08),
+          WidgetState.focused: onBackground.withValues(alpha: 0.1),
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: background,
+        indicatorColor: active,
+        selectedIconTheme: icon(onActive),
+        unselectedIconTheme: icon(onBackground),
+        selectedLabelTextStyle: label,
+        unselectedLabelTextStyle: label,
+      ),
+      navigationDrawerTheme: NavigationDrawerThemeData(
+        backgroundColor: background,
+        indicatorColor: active,
+        iconTheme: icons,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => text.labelLarge!.copyWith(color: stateColor(states)),
+        ),
+      ),
+    );
+  }
 
   static Color _textOn(Color background) =>
       Color(0xFF000000 | readableTextOn(background.toARGB32()));
