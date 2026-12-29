@@ -10,9 +10,6 @@
     "name",
     "brand50",
     "brand100",
-    "brand200",
-    "brand300",
-    "brand400",
     "brand500",
     "brand600",
     "brand700",
@@ -39,6 +36,10 @@
       "type": ["string", "null"],
       "description": "The name under the launcher icon. Defaults to `name`."
     },
+    "company": {
+      "type": ["string", "null"],
+      "description": "The name of the company behind the app. Defaults to `name`."
+    },
     "tokens": {
       "type": ["string", "null"],
       "description": "A W3C Design Tokens (DTCG) file, a path relative to the brand folder. With it, a color can be a reference to a token, such as `{color.brand.600}`. Defaults to none."
@@ -54,19 +55,19 @@
       "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
     },
     "brand200": {
-      "type": "string",
-      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
-      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest). Defaults to an even step between the closest colors that are set."
     },
     "brand300": {
-      "type": "string",
-      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
-      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest). Primary color of the dark theme."
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest). Defaults to an even step between the closest colors that are set. Primary color of the dark theme."
     },
     "brand400": {
-      "type": "string",
-      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})\\s*$",
-      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest)."
+      "type": ["string", "null"],
+      "pattern": "^\\s*(#[0-9a-fA-F]{6}|\\{[^{}]+\\})?\\s*$",
+      "description": "A color of the brand scale, `#rrggbb` or a `{group.token}` of `tokens`, between `brand50` (lightest) and `brand700` (darkest). Defaults to an even step between the closest colors that are set."
     },
     "brand500": {
       "type": "string",
@@ -101,6 +102,15 @@
     "logoDark": {
       "type": ["string", "null"],
       "description": "The logo for dark backgrounds, a file path relative to the brand folder. Defaults to `logoLight`."
+    },
+    "logoHorizontalDark": {
+      "type": ["string", "null"],
+      "description": "The horizontal logo for dark backgrounds, such as a menu's header, a file path relative to the brand folder. Defaults to `logoDark`."
+    },
+    "logoDocument": {
+      "type": ["string", "null"],
+      "pattern": "(^|\\.([pP][nN][gG]|[jJ][pP][eE]?[gG]))\\s*$",
+      "description": "The logo for documents, such as a PDF: a `.png`, `.jpg` or `.jpeg`, as a path relative to the brand folder. Defaults to `logoLight` when it is one of these, and to no logo when it is not."
     },
     "appIcon": {
       "type": "string",
