@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'design_tokens.dart';
+
 /// The keys of a brand file. Each value's name is also its default key in the
 /// JSON; a [BrandKeyMap] can rename it.
 enum BrandKey {
@@ -13,6 +15,11 @@ enum BrandKey {
 
   /// The name under the launcher icon. Defaults to [name].
   shortName,
+
+  /// A W3C Design Tokens (DTCG) file, relative to the brand folder. With it,
+  /// any color below can be a reference to one of its tokens, such as
+  /// `{color.brand.600}`, instead of `#rrggbb`. Defaults to none.
+  tokens,
 
   /// The lightest color of the brand scale, `#rrggbb`. Required.
   brand50,
@@ -152,9 +159,10 @@ class Brand {
   /// Validates [json], a brand file of the folder [dir], read with [keys].
   ///
   /// Throws a [BrandException] that names the wrong key when a required key
-  /// is missing or empty, a color is not `#rrggbb`, a file it names is not in
-  /// [dir], a font family repeats a weight and style or has no upright file, or
-  /// a step of a scale is unknown or not a number from 0 up.
+  /// is missing or empty, a color is neither `#rrggbb` nor a reference to an
+  /// opaque color in the tokens file, that file is not a JSON object, a file it
+  /// names is not in [dir], a font family repeats a weight and style or has no
+  /// upright file, or a step of a scale is unknown or not a number from 0 up.
   /// Optional keys that are missing or empty get their default.
   factory Brand.fromJson(
     Map<String, Object?> json, {
@@ -171,10 +179,6 @@ class Brand {
     String required(BrandKey key) =>
         optional(key) ?? (throw BrandException(keys[key], 'required'));
 
-    int color(BrandKey key, String hex) => _hex.hasMatch(hex)
-        ? int.parse(hex.substring(1), radix: 16)
-        : throw BrandException(keys[key], 'not a #rrggbb color: "$hex"');
-
     String file(String key, String path) {
       // Checked by name, so a symlink placed in the folder on purpose works.
       if (File(path).isAbsolute ||
@@ -189,6 +193,43 @@ class Brand {
           .split('/')
           .where((s) => s.isNotEmpty && s != '.')
           .join('/');
+    }
+
+    Map<String, Object?> readTokens(String path) {
+      final key = keys[BrandKey.tokens];
+      final bytes = File('$dir/${file(key, path)}').readAsBytesSync();
+      try {
+        if (jsonDecode(utf8.decode(bytes))
+            case final Map<String, Object?> json) {
+          return json;
+        }
+      } on FormatException catch (e) {
+        // Not UTF-8 or not JSON: `e` says where.
+        throw BrandException(key, 'not a JSON object: $dir/$path: $e');
+      }
+      throw BrandException(key, 'not a JSON object: $dir/$path');
+    }
+
+    final tokensPath = optional(BrandKey.tokens);
+    final tokens = tokensPath == null ? null : readTokens(tokensPath);
+
+    int color(BrandKey key, String text) {
+      final token = referencedToken(text);
+      if (token == null) {
+        return parseHexColor(text) ??
+            (throw BrandException(keys[key], 'not a #rrggbb color: "$text"'));
+      }
+      if (tokens == null) {
+        throw BrandException(
+          keys[key],
+          'token $token needs the tokens file in "${keys[BrandKey.tokens]}"',
+        );
+      }
+      try {
+        return tokenColor(tokens, token);
+      } on FormatException catch (e) {
+        throw BrandException(keys[key], e.message);
+      }
     }
 
     final colors = {
@@ -320,8 +361,6 @@ class Brand {
       }),
     );
   }
-
-  static final _hex = RegExp(r'^#[0-9a-fA-F]{6}$');
 
   static const _requiredColors = [
     BrandKey.brand50,

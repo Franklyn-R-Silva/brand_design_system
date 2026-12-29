@@ -31,9 +31,9 @@ brand is picked when you build:
   />
 </p>
 
-- **Brand file.** Read and validate the JSON: colors in `#rrggbb`, every
-  referenced file present, required keys not empty, with defaults for the
-  optional ones.
+- **Brand file.** Read and validate the JSON: colors in `#rrggbb` or taken from
+  a [design tokens file](#take-the-colors-from-design-tokens), every referenced
+  file present, required keys not empty, with defaults for the optional ones.
 - **Generator.** A command-line tool writes a Dart class with the colors as
   `const Color` and the asset paths as `const String`, so `const` widgets stay
   `const`, and copies only the chosen brand's files into the app's assets.
@@ -111,9 +111,10 @@ dart run flutter_native_splash:create
 ```
 
 `appIcon` is a square `.png`, as the icon and splash tools need.
-`shortName`, `navigationBackground`, `logoDark`, `webLoadingLogo`, `fonts`,
-`spacing`, `radius` and `elevation` are optional; `navigationBackground` defaults
-to `brand600` and the logos to `logoLight`.
+`shortName`, `tokens`, `navigationBackground`, `logoDark`, `webLoadingLogo`,
+`fonts`, `spacing`, `radius` and `elevation` are optional; `navigationBackground`
+defaults to `brand600` and the logos to `logoLight`. `tokens` lets the colors
+[come from a design tool](#take-the-colors-from-design-tokens).
 
 `fonts` has one family for titles and one for body text. Each file has a
 `weight`, from 100 to 900 in hundreds (400 by default), and may be `italic`. A
@@ -134,7 +135,8 @@ the spacing:
 The `$schema` line is optional too: with it, VS Code and other editors complete
 the keys, describe each one on hover and underline mistakes, such as a bad color
 or an unknown key, as you type. It describes the default key names, and only the
-generator checks that the files exist and that each font family is complete.
+generator checks that the files and the tokens exist and that each font family is
+complete.
 
 VS Code only downloads schemas from locations you trust. Use the quick fix
 **Configure Trusted Domains...** on the warning at the `$schema` line, or add
@@ -200,10 +202,54 @@ committed, as a GitHub Actions step:
 It does not check the icons and splash screens that `flutter_launcher_icons` and
 `flutter_native_splash` write.
 
-A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
-exist, a path that leaves the brand folder, a negative radius or an unknown step
-of a scale) fails with the key that is wrong, such as `accent`,
+A bad brand (a missing key, a color that is not `#rrggbb`, a token or a file that
+does not exist, a path that leaves the brand folder, a negative radius or an
+unknown step of a scale) fails with the key that is wrong, such as `accent`,
 `fonts.title[1].weight` or `radius.medium`, and writes nothing.
+
+### Take the colors from design tokens
+
+If the brand's colors live in a design tool that exports
+[W3C Design Tokens](https://www.designtokens.org/) (DTCG), put the exported file
+in the brand folder, name it in `tokens`, and point the colors at its tokens
+instead of copying their values:
+
+```json
+{
+  "tokens": "tokens.json",
+  "brand600": "{color.brand.600}",
+  "accent": "#00897B"
+}
+```
+
+```json
+{
+  "color": {
+    "$type": "color",
+    "brand": { "600": { "$value": "#C25E00" } }
+  }
+}
+```
+
+Each of the ten colors, from `brand50` to `navigationBackground`, takes either
+form. A token's `$value` can be:
+
+- a `#rrggbb` string;
+- an alias to another token, such as `"{palette.orange}"`;
+- a color object: `srgb` is read from its `components`, and any other
+  `colorSpace` from its `hex`, which it then needs.
+
+The token needs the `$type` `color`, its own or from a group above it, and must be
+opaque. Anything else fails with the key and the path of the token, and writes
+nothing:
+
+```
+Brand brands/lumen: brand600: token color.brand.600 -> palette.orange: not in the tokens file
+```
+
+The contrast warnings and `--check` use the colors the tokens lead to. The tokens
+file is not copied into the app. Only the colors take references: fonts and scales
+are still written in `brand.json`.
 
 ### Register the fonts
 

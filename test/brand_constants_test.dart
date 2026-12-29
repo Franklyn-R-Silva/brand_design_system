@@ -19,6 +19,7 @@ void main() {
     String brand700 = '#8A3F00',
     String navigationBackground = '#00004D',
     bool fonts = true,
+    String? tokens,
   }) {
     File('${dir.path}/brand.json').writeAsStringSync(
       jsonEncode({
@@ -39,6 +40,7 @@ void main() {
         'appIcon': 'icon.png',
         'spacing': {'medium': 14},
         'radius': {'medium': 10, 'large': 14.5},
+        'tokens': ?tokens,
         if (fonts)
           'fonts': {
             'title': [
@@ -269,6 +271,43 @@ void main() {
       generateBrand();
       expect(check(), isEmpty);
       expect(exitCode, 0);
+    });
+
+    test('warns about and checks the colors of the tokens file', () {
+      void writeToken(String value) => File('tokens.json').writeAsStringSync(
+        jsonEncode({
+          'teal': {r'$type': 'color', r'$value': value},
+        }),
+      );
+      writeBrand(accent: '{teal}', tokens: 'tokens.json');
+      writeToken('#00897B');
+
+      generateBrand();
+
+      expect(err.lines.last, startsWith('Warning: accent (#00897B): '));
+      expect(
+        Directory(
+          'assets/brand',
+        ).listSync(recursive: true).where((e) => e.path.contains('tokens')),
+        isEmpty,
+      );
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+
+      writeToken('#00695C');
+      expect(check(), ['app_brand.dart']);
+      expect(exitCode, 1);
+
+      writeToken('teal');
+      final before = snapshot();
+      exitCode = 0;
+      generateBrand();
+      expect(
+        err.lines.last,
+        'Brand .: accent: token teal: not a #rrggbb color: "teal"',
+      );
+      expect(exitCode, 1);
+      expect(snapshot(), before);
     });
 
     test('without markers, prints the fonts and leaves pubspec.yaml', () {
