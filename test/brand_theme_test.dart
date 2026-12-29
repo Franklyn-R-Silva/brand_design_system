@@ -1,4 +1,5 @@
 import 'package:brand_design_system/brand_design_system.dart';
+import 'package:brand_design_system/src/contrast.dart';
 // shortcut: Flutter 3.50 deprecates this import for package:material_ui,
 // which Flutter 3.32 (the minimum) lacks; switch when the minimum ships it.
 // ignore: deprecated_member_use
@@ -115,33 +116,94 @@ List<double> _steps(BrandScales s) => [
 
 void main() {
   test('the light theme uses the brand colors and carries them', () {
-    final theme = BrandTheme.light(_lumen);
+    // Dark enough to read on every surface, so the theme keeps them.
+    const brown = Color(0xFF8A3F00);
+    const teal = Color(0xFF00695C);
+    final colors = _lumen.copyWith(brand600: brown, accent: teal);
+    final theme = BrandTheme.light(colors);
 
     expect(theme.brightness, Brightness.light);
-    expect(theme.colorScheme.primary, AppBrand.brand600);
-    expect(theme.colorScheme.onPrimary, const Color(0xFF000000));
+    expect(theme.colorScheme.primary, brown);
+    expect(theme.colorScheme.onPrimary, const Color(0xFFFFFFFF));
     expect(theme.colorScheme.primaryContainer, AppBrand.brand100);
     expect(theme.colorScheme.onPrimaryContainer, const Color(0xFF000000));
-    expect(theme.colorScheme.secondary, AppBrand.accent);
-    expect(theme.colorScheme.onSecondary, const Color(0xFF000000));
-    expect(theme.extension<BrandColors>(), same(_lumen));
+    expect(theme.colorScheme.secondary, teal);
+    expect(theme.colorScheme.onSecondary, const Color(0xFFFFFFFF));
+    expect(theme.extension<BrandColors>(), same(colors));
   });
 
   test('the dark theme uses the brand colors and carries them', () {
-    final theme = BrandTheme.dark(_lumen);
+    // Light enough to read on every surface, so the theme keeps it.
+    const teal = Color(0xFF4DB6AC);
+    final colors = _lumen.copyWith(accent: teal);
+    final theme = BrandTheme.dark(colors);
 
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.primary, AppBrand.brand300);
     expect(theme.colorScheme.onPrimary, const Color(0xFF000000));
     expect(theme.colorScheme.primaryContainer, AppBrand.brand700);
     expect(theme.colorScheme.onPrimaryContainer, const Color(0xFFFFFFFF));
-    expect(theme.colorScheme.secondary, AppBrand.accent);
+    expect(theme.colorScheme.secondary, teal);
     expect(theme.colorScheme.onSecondary, const Color(0xFF000000));
-    expect(theme.extension<BrandColors>(), same(_lumen));
+    expect(theme.extension<BrandColors>(), same(colors));
   });
 
-  test('takes the other roles from brand600 and the text from each color', () {
-    const navy = Color(0xFF1A237E);
+  test('text in the primary and secondary colors reads on every surface', () {
+    final yellow = _lumen.copyWith(
+      brand600: const Color(0xFFFDD835),
+      accent: const Color(0xFFFDD835),
+    );
+    final navy = _lumen.copyWith(
+      brand300: const Color(0xFF1A237E),
+      accent: const Color(0xFF1A237E),
+    );
+    for (final colors in [_lumen, yellow, navy]) {
+      for (final build in [BrandTheme.light, BrandTheme.dark]) {
+        final theme = build(colors);
+        final scheme = theme.colorScheme;
+        for (final (text, background) in [
+          for (final surface in [
+            scheme.surface,
+            scheme.surfaceContainerLowest,
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainerHighest,
+          ]) ...[(scheme.primary, surface), (scheme.secondary, surface)],
+          (scheme.onPrimary, scheme.primary),
+          (scheme.onSecondary, scheme.secondary),
+        ]) {
+          expect(
+            contrastRatio(text.toARGB32(), background.toARGB32()),
+            greaterThanOrEqualTo(minTextContrast),
+            reason: '${scheme.brightness}: $text on $background',
+          );
+        }
+        expect(theme.extension<BrandColors>(), same(colors));
+      }
+    }
+  });
+
+  test('a color that does not read changes only until it does', () {
+    const yellow = Color(0xFFFDD835);
+    final scheme = BrandTheme.light(
+      _lumen.copyWith(brand600: yellow),
+    ).colorScheme;
+
+    expect(
+      contrastRatio(
+        scheme.primary.toARGB32(),
+        scheme.surfaceContainerHighest.toARGB32(),
+      ),
+      inInclusiveRange(minTextContrast, 4.7),
+    );
+    expect(
+      HSVColor.fromColor(scheme.primary).hue,
+      closeTo(HSVColor.fromColor(yellow).hue, 1),
+    );
+  });
+
+  test('takes the other roles from brand600', () {
     for (final build in [BrandTheme.light, BrandTheme.dark]) {
       final scheme = build(_lumen).colorScheme;
       final seeded = ColorScheme.fromSeed(
@@ -150,11 +212,6 @@ void main() {
       );
       expect(scheme.surface, seeded.surface);
       expect(scheme.tertiary, seeded.tertiary);
-      // White on the accent, while the text on the primary stays black.
-      expect(
-        build(_lumen.copyWith(accent: navy)).colorScheme.onSecondary,
-        const Color(0xFFFFFFFF),
-      );
     }
   });
 
