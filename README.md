@@ -124,10 +124,22 @@ dart run flutter_native_splash:create
 ```
 
 `appIcon` is a square `.png`, as the icon and splash tools need.
-`shortName`, `tokens`, `navigationBackground`, `logoDark`, `webLoadingLogo`,
-`fonts`, `spacing`, `radius` and `elevation` are optional; `navigationBackground`
-defaults to `brand600` and the logos to `logoLight`. `tokens` lets the colors
-[come from a design tool](#take-the-colors-from-design-tokens).
+These keys are optional:
+
+| Key | What it is | Default |
+|---|---|---|
+| `shortName`, `company` | The name under the icon and the company's name | `name` |
+| `brand200`, `brand300`, `brand400` | The middle of the scale | An even step between the closest colors that are set |
+| `navigationBackground` | The navigation background | `brand600` |
+| `logoDark` | The logo for dark backgrounds | `logoLight` |
+| `logoHorizontalDark` | The horizontal logo for dark backgrounds, such as a menu's header | `logoDark` |
+| `logoDocument` | The logo for documents, such as a PDF: a `.png` or `.jpg` | `logoLight` if it is one of these, or no logo |
+| `webLoadingLogo` | The logo shown while the web page loads | `logoLight` |
+| `tokens` | The file the colors [come from](#take-the-colors-from-design-tokens) | None |
+| `fonts`, `spacing`, `radius`, `elevation` | See below | No fonts, and the steps below |
+
+`id`, `name`, `shortName` and `company` are not in the generated class; a script
+can read them with [`Brand.load`](#use-a-brand-file-you-already-have).
 
 `fonts` has one family for titles and one for body text. Each file has a
 `weight`, from 100 to 900 in hundreds (400 by default), and may be `italic`. A
@@ -155,6 +167,66 @@ VS Code only downloads schemas from locations you trust. Use the quick fix
 **Configure Trusted Domains...** on the warning at the `$schema` line, or add
 `"https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/": true`
 to the `json.schemaDownload.trustedDomains` setting.
+
+### Use a brand file you already have
+
+If the brand already has a JSON file with another name, other keys or colors
+grouped in an object, describe it once in a `BrandKeyMap` and run the generator
+from a script of the app, such as `tool/apply_brand.dart`:
+
+```json
+{
+  "id": "lumen",
+  "title": "Lumen Bakery",
+  "notes": "Approved in May.",
+  "colors": { "lightest": "#FFF4E5", "primary": "#C25E00", "chart": "#5E35B1" },
+  "typefaces": {
+    "heading": {
+      "family": "Lumen",
+      "files": [{ "path": "fonts/Lumen-Bold.ttf", "weight": 700 }]
+    }
+  }
+}
+```
+
+```dart
+import 'package:brand_design_system/generator.dart';
+
+const keys = BrandKeyMap(
+  fileName: 'company.json',
+  keys: {
+    BrandKey.name: 'title',
+    BrandKey.brand50: 'colors.lightest',
+    BrandKey.brand600: 'colors.primary',
+    // ... and the other keys that differ.
+    BrandKey.fonts: 'typefaces',
+  },
+  fontKeys: {
+    BrandFontKey.title: 'heading.files',
+    BrandFontKey.file: 'path',
+  },
+  ignoredKeys: {'notes', 'colors.chart', 'typefaces.heading.family'},
+);
+
+void main(List<String> args) => generateBrand(args, keys: keys);
+```
+
+```sh
+dart run tool/apply_brand.dart --brand brands/lumen --out lib/app_brand.dart
+```
+
+- A dot goes into an object: `colors.primary` is the key `primary` of `colors`.
+  Keys left out of the map keep their default name.
+- `fontKeys` renames the keys inside `fonts`. `title` and `body` start from that
+  object, and `file`, `weight` and `italic` from each entry of the lists.
+- `ignoredKeys` lists what the file has for other uses. Any other unknown key
+  still fails, so a typo is caught, and errors name the key as the file writes
+  it, such as `colors.primary`.
+
+`generateBrand` takes the same options as the command and sets the same exit
+code. `Brand.load('brands/lumen', keys: keys)` only reads and checks the brand.
+Import `generator.dart` only in scripts: it uses `dart:io`, which the web does
+not have.
 
 ### What the command does
 
