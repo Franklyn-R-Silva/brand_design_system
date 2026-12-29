@@ -761,6 +761,54 @@ void main() {
       expect(brand.scales[BrandKey.radius]!['medium'], 3);
     });
 
+    test('skips an ignored key in every font and one with a dot', () {
+      final fonts = {
+        'title': [
+          {'file': 'Serif-Bold.ttf', 'weight': 700, 'format': 'ttf'},
+          {'file': 'Sans-Italic.ttf', 'format': 'ttf'},
+          {'file': 'Sans-Regular.ttf', 'weight': 500, 'format': 'ttf'},
+        ],
+      };
+      Brand readIgnoring(Set<String> ignoredKeys) => Brand.fromJson(
+        {...minimal(), 'fonts': fonts, 'com.example': 1},
+        dir: dir.path,
+        keys: BrandKeyMap(ignoredKeys: ignoredKeys),
+      );
+
+      expect(
+        readIgnoring({'fonts.title.format', 'com.example'}).titleFonts,
+        hasLength(3),
+      );
+      expect(
+        () => readIgnoring({'fonts.title.format'}),
+        failsOn('com.example'),
+      );
+      expect(
+        () => readIgnoring({'com.example'}),
+        failsOn('fonts.title[0].format'),
+      );
+    });
+
+    test('reads a scale mapped into the fonts object', () {
+      Brand readType(Map<String, Object?> type) => Brand.fromJson(
+        {...minimal(), 'type': type},
+        dir: dir.path,
+        keys: const BrandKeyMap(
+          keys: {BrandKey.fonts: 'type', BrandKey.spacing: 'type.scale'},
+        ),
+      );
+      final brand = readType({
+        'title': [
+          {'file': 'Sans-Regular.ttf'},
+        ],
+        'scale': {'small': 9},
+      });
+
+      expect(brand.titleFonts, hasLength(1));
+      expect(brand.scales[BrandKey.spacing]!['small'], 9);
+      expect(() => readType({'scael': 1}), failsOn('type.scael'));
+    });
+
     test('names a wrong key as the file writes it', () {
       for (final (bad, key) in [
         (json(colors: {'primary': 'green'}), 'colors.primary'),

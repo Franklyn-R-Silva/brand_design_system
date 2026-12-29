@@ -219,9 +219,10 @@ dart run tool/apply_brand.dart --brand brands/lumen --out lib/app_brand.dart
   Keys left out of the map keep their default name.
 - `fontKeys` renames the keys inside `fonts`. `title` and `body` start from that
   object, and `file`, `weight` and `italic` from each entry of the lists.
-- `ignoredKeys` lists what the file has for other uses. Any other unknown key
-  still fails, so a typo is caught, and errors name the key as the file writes
-  it, such as `colors.primary`.
+- `ignoredKeys` lists what the file has for other uses. In the font lists, one
+  path covers every entry: `typefaces.heading.files.format`. Any other unknown
+  key still fails, so a typo is caught, and errors name the key as the file
+  writes it, such as `colors.primary`.
 
 `generateBrand` takes the same options as the command and sets the same exit
 code. `Brand.load('brands/lumen', keys: keys)` only reads and checks the brand.

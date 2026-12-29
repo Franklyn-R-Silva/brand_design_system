@@ -162,8 +162,9 @@ class BrandKeyMap {
   final Map<BrandFontKey, String> fontKeys;
 
   /// The keys the app has in its brand file for other uses, which are skipped
-  /// with everything inside them. Any other unknown key is still an error, so
-  /// a typo is caught.
+  /// with everything inside them. In a list, such as the font files, a path
+  /// has no index and covers every entry: `fonts.title.format`. Any other
+  /// unknown key is still an error, so a typo is caught.
   final Set<String> ignoredKeys;
 
   /// The JSON key for [key].
@@ -245,12 +246,21 @@ class Brand {
       Iterable<String> known, {
       String prefix = '',
     }) {
+      // Without the `[0]` of a list, so one path covers all of its entries.
+      final parent = prefix.replaceAll(RegExp(r'\[\d+\]'), '');
+      Iterable<String> within(Iterable<String> paths) => [
+        for (final path in paths)
+          if (path.startsWith(parent)) path.substring(parent.length),
+      ];
+      final ignored = within(keys.ignoredKeys);
       final paths = {
         ...known,
-        for (final path in keys.ignoredKeys)
-          if (path.startsWith(prefix)) path.substring(prefix.length),
+        // An app may map a key into an object that another key reads.
+        ...within([for (final key in BrandKey.values) keys[key]]),
+        ...ignored,
       };
       for (final MapEntry(:key, :value) in object.entries) {
+        if (ignored.contains(key)) continue;
         final inside = [
           for (final path in paths)
             if (path.startsWith('$key.')) path.substring(key.length + 1),
@@ -274,7 +284,7 @@ class Brand {
       }
     }
 
-    checkKeys(json, [r'$schema', for (final key in BrandKey.values) keys[key]]);
+    checkKeys(json, const [r'$schema']);
 
     Object? valueAt(Map<String, Object?> object, String path) {
       Object? value = object;
