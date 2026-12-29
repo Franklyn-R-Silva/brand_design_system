@@ -64,7 +64,7 @@ void main() {
     expect(AppBrand.logoLight, r'assets/brand/logos/light $1.png');
   });
 
-  group('text contrast:', () {
+  group('from the app root:', () {
     late Directory cwd;
     late _Lines err;
 
@@ -157,6 +157,135 @@ void main() {
       expect(exitCode, 64);
       expect(File('app_brand.dart').existsSync(), isFalse);
       expect(Directory('assets').existsSync(), isFalse);
+    });
+
+    // Every path under the app, with the content of the files.
+    Map<String, String> snapshot() => {
+      for (final entity in Directory('.').listSync(recursive: true))
+        entity.path: entity is File ? entity.readAsStringSync() : '',
+    };
+
+    // Runs --check, which must write nothing, and returns the stale paths.
+    List<String> check([List<String> flags = const []]) {
+      final before = snapshot();
+      err.lines.clear();
+      exitCode = 0;
+      generateBrand(['--check', ...flags]);
+      expect(snapshot(), before);
+      return [
+        for (final line in err.lines)
+          if (line.startsWith('  ')) line.trim(),
+      ];
+    }
+
+    test('--check passes right after a run', () {
+      writeBrand();
+      Directory('web').createSync();
+      generateBrand();
+
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+    });
+
+    test('--check ignores CRLF only in the text files it writes', () {
+      writeBrand();
+      File('icon.png').writeAsStringSync('a\nb');
+      generateBrand();
+      void toCrlf(String path) {
+        final file = File(path);
+        final text = file.readAsStringSync();
+        expect(text, contains('\n'));
+        file.writeAsStringSync(text.replaceAll('\n', '\r\n'));
+      }
+
+      toCrlf('app_brand.dart');
+      toCrlf('flutter_launcher_icons.yaml');
+      toCrlf('flutter_native_splash.yaml');
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+
+      toCrlf('assets/brand/icon.png');
+      expect(check(), ['assets/brand/icon.png']);
+      expect(exitCode, 1);
+    });
+
+    test('--check lists every file a first run would write', () {
+      writeBrand();
+      Directory('web').createSync();
+
+      expect(check(), [
+        'app_brand.dart',
+        'assets/brand/fonts/Lumen-Bold.ttf',
+        'assets/brand/fonts/Lumen-Regular.ttf',
+        'assets/brand/icon.png',
+        'assets/brand/logos/dark.png',
+        r'assets/brand/logos/light $1.png',
+        'flutter_launcher_icons.yaml',
+        'flutter_native_splash.yaml',
+        'web/loading_logo.png',
+      ]);
+      expect(err.lines.last, contains('without --check'));
+      expect(exitCode, 1);
+    });
+
+    test('--check lists changed, missing and leftover files', () {
+      writeBrand();
+      Directory('web').createSync();
+      generateBrand();
+      writeBrand(brand600: '#A84F00'); // Both the constants and the icons.
+      File('icon.png').writeAsStringSync('new icon');
+      File('assets/brand/logos/dark.png').deleteSync();
+      File('assets/brand/other.png').createSync();
+      File('web/loading_logo.svg').createSync();
+
+      expect(check(), [
+        'app_brand.dart',
+        'assets/brand/icon.png',
+        'assets/brand/logos/dark.png',
+        'assets/brand/other.png',
+        'flutter_launcher_icons.yaml',
+        'web/loading_logo.svg',
+      ]);
+      expect(exitCode, 1);
+
+      generateBrand();
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+    });
+
+    test('--check accepts an --out inside assets/brand/', () {
+      writeBrand();
+      const args = ['--brand', '.', '--out', './assets/brand/app_brand.dart'];
+      IOOverrides.runZoned(
+        () {
+          generate.main(args);
+          generate.main([...args, '--check']);
+        },
+        stdout: _Lines.new,
+        stderr: () => err,
+      );
+
+      expect(err.lines, everyElement(startsWith('Warning: ')));
+      expect(exitCode, 0);
+    });
+
+    test('--check fails on a bad brand, a foreign --out and the contrast', () {
+      writeBrand();
+      generateBrand();
+      expect(check(['--fail-on-contrast']), isEmpty);
+      expect(err.lines.last, contains('--fail-on-contrast'));
+      expect(exitCode, 1);
+
+      writeBrand(accent: 'teal');
+      expect(check(), isEmpty);
+      expect(err.lines.single, contains('accent: not a #rrggbb color'));
+      expect(exitCode, 1);
+
+      writeBrand();
+      File('app_brand.dart').writeAsStringSync('void main() {}');
+      expect(check(), isEmpty);
+      expect(err.lines.last, contains('--out is not a file this wrote'));
+      expect(exitCode, 1);
     });
   });
 

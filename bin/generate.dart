@@ -1,5 +1,5 @@
 // `dart run brand_design_system:generate --brand <folder> --out <file>
-// [--fail-on-contrast]`, from the app's root.
+// [--fail-on-contrast] [--check]`, from the app's root.
 import 'dart:io';
 
 import 'package:brand_design_system/src/brand.dart';
@@ -18,13 +18,14 @@ void main(List<String> args) {
   final dir = option('--brand');
   final out = option('--out');
   final failOnContrast = rest.remove('--fail-on-contrast');
-  // A mistyped --fail-on-contrast must not pass as a run without it.
+  final check = rest.remove('--check');
+  // A mistyped flag must not pass as a run without it.
   if (rest.isNotEmpty) stderr.writeln('Unknown argument: ${rest.first}');
   // Only a .dart file, so a mistyped --out can't overwrite a brand file.
   if (rest.isNotEmpty || dir == null || out == null || !out.endsWith('.dart')) {
     stderr.writeln(
       'Usage: dart run brand_design_system:generate '
-      '--brand <folder> --out <file.dart> [--fail-on-contrast]',
+      '--brand <folder> --out <file.dart> [--fail-on-contrast] [--check]',
     );
     exitCode = 64;
     return;
@@ -43,11 +44,31 @@ void main(List<String> args) {
       return;
     }
     final file = File(out);
-    if (file.existsSync()) {
-      final old = file.readAsStringSync();
-      if (old.isNotEmpty && !old.startsWith(generatedHeader)) {
-        throw FileSystemException('--out is not a file this wrote', out);
+    final old = file.existsSync() ? file.readAsStringSync() : '';
+    if (old.isNotEmpty && !old.startsWith(generatedHeader)) {
+      throw FileSystemException('--out is not a file this wrote', out);
+    }
+    final constants = brandConstants(brand);
+    if (check) {
+      Uri uri(String path) => File(path).absolute.uri.normalizePath();
+      final stale = [
+        // A Windows checkout may turn LF into CRLF.
+        if (old.replaceAll('\r\n', '\n') != constants) out,
+        // --out may be in assets/brand/, where it is not a leftover.
+        for (final path in staleBrandAssets(brand, dir: dir, app: '.'))
+          if (uri(path) != uri(out)) path,
+      ];
+      if (stale.isEmpty) {
+        stdout.writeln('Brand $dir is up to date.');
+        return;
       }
+      stderr.writeln('Brand $dir: these files are out of date:');
+      for (final path in stale) {
+        stderr.writeln('  $path');
+      }
+      stderr.writeln('To update them, run the same command without --check.');
+      exitCode = 1;
+      return;
     }
     // Opened before the assets change, so a bad --out can't leave them mixed
     // with another brand's constants.
@@ -55,7 +76,7 @@ void main(List<String> args) {
       ..createSync(recursive: true)
       ..openSync(mode: FileMode.append).closeSync();
     writeBrandAssets(brand, dir: dir, app: '.');
-    file.writeAsStringSync(brandConstants(brand));
+    file.writeAsStringSync(constants);
   } on Exception catch (e) {
     // A bad brand file, a missing file or a folder that can't be written.
     stderr.writeln('Brand $dir: $e');
