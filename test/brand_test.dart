@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:brand_design_system/src/brand.dart';
+import 'package:brand_design_system/src/brand_scales.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -62,6 +63,27 @@ void main() {
           {'file': 'Sans-Italic.ttf', 'weight': 400, 'italic': true},
         ],
       },
+      'spacing': {
+        'extraSmall': 2,
+        'small': 6,
+        'medium': 12,
+        'large': 20,
+        'extraLarge': 40,
+      },
+      'radius': {
+        'extraSmall': 0,
+        'small': 2,
+        'medium': 4.5,
+        'large': 6,
+        'extraLarge': 10,
+      },
+      'elevation': {
+        'level1': 0,
+        'level2': 1,
+        'level3': 2,
+        'level4': 4,
+        'level5': 6.5,
+      },
     });
 
     expect(brand.id, 'lumen');
@@ -88,6 +110,82 @@ void main() {
       'Sans-Regular.ttf',
       'Sans-Italic.ttf',
     ]);
+    expect(brand.scales.map((key, steps) => MapEntry(key, [...steps.values])), {
+      BrandKey.spacing: [2, 6, 12, 20, 40],
+      BrandKey.radius: [0, 2, 4.5, 6, 10],
+      BrandKey.elevation: [0, 1, 2, 4, 6.5],
+    });
+  });
+
+  test('gives a missing scale or step the default of BrandScales', () {
+    const defaults = BrandScales();
+    final scales = {
+      BrandKey.spacing: {
+        'extraSmall': defaults.spacingExtraSmall,
+        'small': defaults.spacingSmall,
+        'medium': defaults.spacingMedium,
+        'large': defaults.spacingLarge,
+        'extraLarge': defaults.spacingExtraLarge,
+      },
+      BrandKey.radius: {
+        'extraSmall': defaults.radiusExtraSmall,
+        'small': defaults.radiusSmall,
+        'medium': defaults.radiusMedium,
+        'large': defaults.radiusLarge,
+        'extraLarge': defaults.radiusExtraLarge,
+      },
+      BrandKey.elevation: {
+        'level1': defaults.elevationLevel1,
+        'level2': defaults.elevationLevel2,
+        'level3': defaults.elevationLevel3,
+        'level4': defaults.elevationLevel4,
+        'level5': defaults.elevationLevel5,
+      },
+    };
+
+    expect(read(minimal()).scales, scales);
+    expect(
+      read({
+        ...minimal(),
+        'spacing': null,
+        'radius': {'medium': 20, 'large': null},
+      }).scales,
+      {
+        ...scales,
+        BrandKey.radius: {...scales[BrandKey.radius]!, 'medium': 20},
+      },
+    );
+  });
+
+  test('rejects a wrong scale with its key', () {
+    for (final MapEntry(key: scale, value: steps) in read(
+      minimal(),
+    ).scales.entries) {
+      for (final bad in [8, '8', <Object?>[]]) {
+        expect(
+          () => read({...minimal(), scale.name: bad}),
+          failsOn(scale.name),
+        );
+      }
+      expect(
+        () => read({
+          ...minimal(),
+          scale.name: {'meduim': 8},
+        }),
+        failsOn('${scale.name}.meduim'),
+      );
+      for (final step in steps.keys) {
+        for (final bad in ['8', true, -1, -0.5, double.infinity]) {
+          expect(
+            () => read({
+              ...minimal(),
+              scale.name: {step: bad},
+            }),
+            failsOn('${scale.name}.$step'),
+          );
+        }
+      }
+    }
   });
 
   test('uses the only font family for both roles', () {
@@ -265,6 +363,11 @@ void main() {
     final brand = read(minimal());
     expect(() => brand.colors[BrandKey.accent] = 0, throwsUnsupportedError);
     expect(() => brand.titleFonts.clear(), throwsUnsupportedError);
+    expect(() => brand.scales.clear(), throwsUnsupportedError);
+    expect(
+      () => brand.scales[BrandKey.radius]!.clear(),
+      throwsUnsupportedError,
+    );
   });
 
   test('reads a brand file with another name and other keys', () {
@@ -313,6 +416,7 @@ void main() {
             'type',
             'enum',
             'pattern',
+            'minimum',
             'items',
             'properties',
             'required',
@@ -344,6 +448,8 @@ void main() {
       if (value is String && pattern != null) {
         return RegExp(pattern).hasMatch(value);
       }
+      final minimum = rule['minimum'] as num?;
+      if (value is num && minimum != null) return value >= minimum;
       if (value is Map<String, Object?>) {
         expect(rule['additionalProperties'], isFalse);
         final fields = rule['properties']! as Map<String, Object?>;
@@ -388,6 +494,21 @@ void main() {
       });
     });
 
+    test('gives each step of a scale the default of the reader', () {
+      for (final MapEntry(:key, value: steps) in read(
+        minimal(),
+      ).scales.entries) {
+        final fields = properties[key.name]!['properties']!;
+        expect(
+          (fields as Map<String, Object?>).map(
+            (step, rule) => MapEntry(step, (rule! as Map)['default']),
+          ),
+          steps,
+          reason: key.name,
+        );
+      }
+    });
+
     test('accepts the values that the reader accepts', () {
       const texts = [
         'text',
@@ -419,6 +540,8 @@ void main() {
         [1],
         [null],
         <String, Object?>{},
+      ];
+      final fonts = [
         for (final entries in [
           null,
           'text',
@@ -453,8 +576,15 @@ void main() {
           {'body': entries},
         ],
       ];
+      final scales = read(minimal()).scales;
       for (final key in BrandKey.values) {
-        for (final value in values) {
+        for (final value in [
+          ...values,
+          if (key == BrandKey.fonts) ...fonts,
+          for (final step in scales[key]?.keys ?? const <String>[])
+            for (final number in [0, 4, 4.5, -1, -0.5, '4', true, null])
+              {step: number},
+        ]) {
           expect(
             matches(properties[key.name]!, value),
             readerAccepts({...minimal(), key.name: value}),

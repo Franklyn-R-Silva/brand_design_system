@@ -37,6 +37,8 @@ void main() {
         'logoLight': r'logos/light $1.png',
         'logoDark': 'logos/dark.png',
         'appIcon': 'icon.png',
+        'spacing': {'medium': 14},
+        'radius': {'medium': 10, 'large': 14.5},
         if (fonts)
           'fonts': {
             'title': [

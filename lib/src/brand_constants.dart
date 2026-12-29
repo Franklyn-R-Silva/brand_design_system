@@ -11,8 +11,9 @@ const String generatedHeader =
 
 /// The Dart source of `AppBrand`, a class with [brand]'s colors as
 /// `const Color`, the text color that reads on each (`onBrand50`, black or
-/// white), its asset paths, in [brandAssetsDir], as `const String`, and the
-/// name and upright weights of its two font families.
+/// white), its spacing, radius and elevation (`radiusMedium`) as
+/// `const double`, its asset paths, in [brandAssetsDir], as `const String`, and
+/// the name and upright weights of its two font families.
 ///
 /// The web loading logo is left out: it is copied to `web/`, not to the
 /// assets.
@@ -40,9 +41,16 @@ abstract final class AppBrand {
   }
   out.writeln();
   for (final MapEntry(:key, :value) in brand.colors.entries) {
-    final name = 'on${key.name[0].toUpperCase()}${key.name.substring(1)}';
+    final name = 'on${_capitalized(key.name)}';
     final hex = _hex(readableTextOn(value));
     out.writeln('  static const Color $name = Color(0xFF$hex);');
+  }
+  for (final MapEntry(key: scale, value: steps) in brand.scales.entries) {
+    out.writeln();
+    for (final MapEntry(:key, :value) in steps.entries) {
+      final name = '${scale.name}${_capitalized(key)}';
+      out.writeln('  static const double $name = $value;');
+    }
   }
   out.write('''
 
@@ -80,5 +88,8 @@ List<String> contrastWarnings(Brand brand) => [
           'contrast of ${((ratio * 100).floor() / 100).toStringAsFixed(2)}:1, '
           'below WCAG AA ($minTextContrast:1). Use black text.',
 ];
+
+String _capitalized(String name) =>
+    '${name[0].toUpperCase()}${name.substring(1)}';
 
 String _hex(int rgb) => rgb.toRadixString(16).padLeft(6, '0').toUpperCase();

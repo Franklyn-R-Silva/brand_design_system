@@ -27,6 +27,24 @@ abstract final class AppBrand {
   static const Color onAccent = Color(0xFF000000);
   static const Color onNavigationBackground = Color(0xFFFFFFFF);
 
+  static const double spacingExtraSmall = 4.0;
+  static const double spacingSmall = 8.0;
+  static const double spacingMedium = 14.0;
+  static const double spacingLarge = 24.0;
+  static const double spacingExtraLarge = 32.0;
+
+  static const double radiusExtraSmall = 4.0;
+  static const double radiusSmall = 8.0;
+  static const double radiusMedium = 10.0;
+  static const double radiusLarge = 14.5;
+  static const double radiusExtraLarge = 28.0;
+
+  static const double elevationLevel1 = 1.0;
+  static const double elevationLevel2 = 3.0;
+  static const double elevationLevel3 = 6.0;
+  static const double elevationLevel4 = 8.0;
+  static const double elevationLevel5 = 12.0;
+
   static const String logoLight = "assets/brand/logos/light \$1.png";
   static const String logoDark = "assets/brand/logos/dark.png";
   static const String appIcon = "assets/brand/icon.png";

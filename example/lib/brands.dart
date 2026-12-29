@@ -13,6 +13,7 @@ class CatalogBrand {
     required this.colors,
     required this.logoLight,
     required this.logoDark,
+    this.scales = const BrandScales(),
   });
 
   /// The display name, also the label in the Brand addon.
@@ -20,6 +21,9 @@ class CatalogBrand {
 
   /// The brand's colors.
   final BrandColors colors;
+
+  /// The brand's spacing, corner radius and elevation.
+  final BrandScales scales;
 
   /// The asset path of the logo for light backgrounds.
   final String logoLight;
@@ -60,6 +64,13 @@ const catalogBrands = [
       brand700: Color(0xFF0B4A2D),
       accent: Color(0xFFB3436B),
       navigationBackground: Color(0xFF0B4A2D),
+    ),
+    scales: BrandScales(
+      radiusExtraSmall: 0,
+      radiusSmall: 2,
+      radiusMedium: 4,
+      radiusLarge: 6,
+      radiusExtraLarge: 10,
     ),
     logoLight: 'assets/logos/quillmoor_light.svg',
     logoDark: 'assets/logos/quillmoor_dark.svg',

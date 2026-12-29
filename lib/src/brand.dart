@@ -65,6 +65,19 @@ enum BrandKey {
   /// file is relative to the brand folder; the weight defaults to 400 and
   /// `italic` to false. Defaults to none.
   fonts,
+
+  /// The space between elements: an object with the optional steps
+  /// `extraSmall`, `small`, `medium`, `large` and `extraLarge`, in logical
+  /// pixels. They default to 4, 8, 16, 24 and 32, on Material's 4 dp grid.
+  spacing,
+
+  /// The corner radius: an object with the same steps as [spacing]. They
+  /// default to Material 3's 4, 8, 12, 16 and 28.
+  radius,
+
+  /// The elevation: an object with the optional steps `level1` to `level5`, in
+  /// logical pixels. They default to Material 3's 1, 3, 6, 8 and 12.
+  elevation,
 }
 
 /// The name of the brand file inside a brand folder, and the JSON key for each
@@ -119,6 +132,7 @@ class Brand {
     required this.webLoadingLogo,
     required this.titleFonts,
     required this.bodyFonts,
+    required this.scales,
   });
 
   /// Reads the [BrandKeyMap.fileName] file in the brand folder [dir], as
@@ -139,7 +153,8 @@ class Brand {
   ///
   /// Throws a [BrandException] that names the wrong key when a required key
   /// is missing or empty, a color is not `#rrggbb`, a file it names is not in
-  /// [dir], or a font family repeats a weight and style or has no upright file.
+  /// [dir], a font family repeats a weight and style or has no upright file, or
+  /// a step of a scale is unknown or not a number from 0 up.
   /// Optional keys that are missing or empty get their default.
   factory Brand.fromJson(
     Map<String, Object?> json, {
@@ -252,6 +267,38 @@ class Brand {
     final titleFonts = family('title');
     final bodyFonts = family('body');
 
+    Map<String, double> scale(BrandKey key, Map<String, double> defaults) {
+      final steps = json[keys[key]] ?? const <String, Object?>{};
+      if (steps is! Map<String, Object?>) {
+        throw BrandException(keys[key], 'not an object with numbers');
+      }
+      // Every step has a default, so nothing else would reveal a typo.
+      for (final name in steps.keys) {
+        if (!defaults.containsKey(name)) {
+          throw BrandException(
+            '${keys[key]}.$name',
+            'not one of ${defaults.keys.join(', ')}',
+          );
+        }
+      }
+      double step(String name, double defaultValue) {
+        final value = steps[name] ?? defaultValue;
+        // JSON's 1e999 is read as infinity.
+        if (value is! num || value < 0 || value.isInfinite) {
+          throw BrandException(
+            '${keys[key]}.$name',
+            'not a number from 0 up: ${value is String ? '"$value"' : value}',
+          );
+        }
+        return value.toDouble();
+      }
+
+      return Map.unmodifiable({
+        for (final MapEntry(key: name, :value) in defaults.entries)
+          name: step(name, value),
+      });
+    }
+
     return Brand._(
       id: required(BrandKey.id),
       name: name,
@@ -267,6 +314,10 @@ class Brand {
           : file(keys[BrandKey.webLoadingLogo], webLoadingLogo),
       titleFonts: titleFonts.isEmpty ? bodyFonts : titleFonts,
       bodyFonts: bodyFonts.isEmpty ? titleFonts : bodyFonts,
+      scales: Map.unmodifiable({
+        for (final MapEntry(:key, :value) in _defaultScales.entries)
+          key: scale(key, value),
+      }),
     );
   }
 
@@ -283,6 +334,31 @@ class Brand {
     BrandKey.brand700,
     BrandKey.accent,
   ];
+
+  // `BrandScales` has the same defaults; a test compares them.
+  static const _defaultScales = <BrandKey, Map<String, double>>{
+    BrandKey.spacing: {
+      'extraSmall': 4,
+      'small': 8,
+      'medium': 16,
+      'large': 24,
+      'extraLarge': 32,
+    },
+    BrandKey.radius: {
+      'extraSmall': 4,
+      'small': 8,
+      'medium': 12,
+      'large': 16,
+      'extraLarge': 28,
+    },
+    BrandKey.elevation: {
+      'level1': 1,
+      'level2': 3,
+      'level3': 6,
+      'level4': 8,
+      'level5': 12,
+    },
+  };
 
   /// The brand's short identifier, such as `acme`.
   final String id;
@@ -317,6 +393,10 @@ class Brand {
   /// The font family for body text; [titleFonts] when the brand lists only
   /// those, and empty when it has no fonts.
   final List<BrandFont> bodyFonts;
+
+  /// Every step of [BrandKey.spacing], [BrandKey.radius] and
+  /// [BrandKey.elevation], in logical pixels.
+  final Map<BrandKey, Map<String, double>> scales;
 
   /// Every font file once, relative to the brand folder.
   Set<String> get fontFiles => {

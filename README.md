@@ -37,9 +37,10 @@ brand is picked when you build:
 - **Generator.** A command-line tool writes a Dart class with the colors as
   `const Color` and the asset paths as `const String`, so `const` widgets stay
   `const`, and copies only the chosen brand's files into the app's assets.
-- **Runtime helpers.** A `ThemeExtension` with the brand colors, a light and a
-  dark theme built from them, and a logo widget that picks the variant for the
-  current brightness.
+- **Runtime helpers.** A `ThemeExtension` with the brand colors, another with
+  its spacing, corner radius and elevation, a light and a dark theme built from
+  the colors, and a logo widget that picks the variant for the current
+  brightness.
 - **Catalog.** The [example app](example/) shows common components under two
   fictional brands, with brand and brightness switches.
 
@@ -73,7 +74,7 @@ dart run flutter_native_splash:create
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/generate.gif"
-    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors, the text color for each, the asset paths and the font families."
+    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the const colors, the text color for each, the spacing, radius and elevation steps, the asset paths and the font families."
     width="860"
   />
 </p>
@@ -104,19 +105,31 @@ dart run flutter_native_splash:create
       { "file": "fonts/Lumen-Regular.ttf" },
       { "file": "fonts/Lumen-Italic.ttf", "italic": true }
     ]
-  }
+  },
+  "radius": { "medium": 10, "large": 14 }
 }
 ```
 
 `appIcon` is a square `.png`, as the icon and splash tools need.
-`shortName`, `navigationBackground`, `logoDark`, `webLoadingLogo` and `fonts`
-are optional; `navigationBackground` defaults to `brand600` and the logos to
-`logoLight`.
+`shortName`, `navigationBackground`, `logoDark`, `webLoadingLogo`, `fonts`,
+`spacing`, `radius` and `elevation` are optional; `navigationBackground` defaults
+to `brand600` and the logos to `logoLight`.
 
 `fonts` has one family for titles and one for body text. Each file has a
 `weight`, from 100 to 900 in hundreds (400 by default), and may be `italic`. A
 family cannot have two files of the same weight and style, and needs at least
 one upright file. With only one of the two lists, that family does both jobs.
+
+`spacing`, `radius` and `elevation` are scales of numbers from 0 up, in logical
+pixels. Set only the steps that differ; a missing one gets its default, which is
+Material 3's for the radius and the elevation, and on Material's 4 dp grid for
+the spacing:
+
+| Scale | Steps | Defaults |
+|---|---|---|
+| `spacing` | `extraSmall`, `small`, `medium`, `large`, `extraLarge` | 4, 8, 16, 24, 32 |
+| `radius` | `extraSmall`, `small`, `medium`, `large`, `extraLarge` | 4, 8, 12, 16, 28 |
+| `elevation` | `level1`, `level2`, `level3`, `level4`, `level5` | 1, 3, 6, 8, 12 |
 
 The `$schema` line is optional too: with it, VS Code and other editors complete
 the keys, describe each one on hover and underline mistakes, such as a bad color
@@ -143,11 +156,12 @@ The command:
   dark mode), which those two tools read on their own;
 - writes the `--out` file with one class, `AppBrand`: every color as a
   `const Color`, the text color that reads on each (`onBrand50` to `onBrand700`,
-  `onAccent` and `onNavigationBackground`, black or white), the paths of the
-  logos, the icon and the fonts in `assets/brand/` as `const String`s, and the
-  name and upright weights of the two font families, so `const` widgets stay
-  `const`. Every run overwrites this `.dart` file, but the
-  command refuses to replace one it did not write:
+  `onAccent` and `onNavigationBackground`, black or white), every step of the
+  three scales as a `const double` (`spacingSmall`, `radiusMedium`,
+  `elevationLevel1`), the paths of the logos, the icon and the fonts in
+  `assets/brand/` as `const String`s, and the name and upright weights of the
+  two font families, so `const` widgets stay `const`. Every run overwrites this
+  `.dart` file, but the command refuses to replace one it did not write:
 
 ```dart
 const ColoredBox(
@@ -187,8 +201,9 @@ It does not check the icons and splash screens that `flutter_launcher_icons` and
 `flutter_native_splash` write.
 
 A bad brand (a missing key, a color that is not `#rrggbb`, a file that does not
-exist or a path that leaves the brand folder) fails with the key that is wrong,
-such as `accent` or `fonts.title[1].weight`, and writes nothing.
+exist, a path that leaves the brand folder, a negative radius or an unknown step
+of a scale) fails with the key that is wrong, such as `accent`,
+`fonts.title[1].weight` or `radius.medium`, and writes nothing.
 
 ### Register the fonts
 
@@ -222,7 +237,7 @@ missing, repeated or out of order, the command fails and writes nothing.
 
 ## Use the brand in the app
 
-Three optional helpers build on the generated `AppBrand`. An app can keep its
+Four optional helpers build on the generated `AppBrand`. An app can keep its
 own theme and use only the constants.
 
 ```dart
@@ -241,6 +256,24 @@ const brandColors = BrandColors(
   navigationBackground: AppBrand.navigationBackground,
 );
 
+const brandScales = BrandScales(
+  spacingExtraSmall: AppBrand.spacingExtraSmall,
+  spacingSmall: AppBrand.spacingSmall,
+  spacingMedium: AppBrand.spacingMedium,
+  spacingLarge: AppBrand.spacingLarge,
+  spacingExtraLarge: AppBrand.spacingExtraLarge,
+  radiusExtraSmall: AppBrand.radiusExtraSmall,
+  radiusSmall: AppBrand.radiusSmall,
+  radiusMedium: AppBrand.radiusMedium,
+  radiusLarge: AppBrand.radiusLarge,
+  radiusExtraLarge: AppBrand.radiusExtraLarge,
+  elevationLevel1: AppBrand.elevationLevel1,
+  elevationLevel2: AppBrand.elevationLevel2,
+  elevationLevel3: AppBrand.elevationLevel3,
+  elevationLevel4: AppBrand.elevationLevel4,
+  elevationLevel5: AppBrand.elevationLevel5,
+);
+
 final brandText = BrandTheme.textTheme(
   titleFontFamily: AppBrand.titleFontFamily,
   titleFontWeights: AppBrand.titleFontWeights,
@@ -249,8 +282,16 @@ final brandText = BrandTheme.textTheme(
 );
 
 MaterialApp(
-  theme: BrandTheme.light(brandColors, textTheme: brandText),
-  darkTheme: BrandTheme.dark(brandColors, textTheme: brandText),
+  theme: BrandTheme.light(
+    brandColors,
+    textTheme: brandText,
+    scales: brandScales,
+  ),
+  darkTheme: BrandTheme.dark(
+    brandColors,
+    textTheme: brandText,
+    scales: brandScales,
+  ),
   home: const Scaffold(
     body: Center(
       child: BrandLogo(
@@ -277,6 +318,11 @@ MaterialApp(
 - `BrandColors` is a `ThemeExtension`, so widgets read the whole scale with
   `Theme.of(context).extension<BrandColors>()!.brand200`. Both themes carry it;
   in your own theme, add it to `ThemeData(extensions: [brandColors])`.
+- `BrandScales` is a second `ThemeExtension`, with the spacing, the corner radius
+  and the elevation: `Theme.of(context).extension<BrandScales>()!.radiusMedium`.
+  Both themes always carry it, with the default steps when `scales` is left out.
+  It is for the app's own widgets: Material's cards, buttons and dialogs keep
+  their shapes and elevations.
 - `BrandLogo` follows the brightness of the current `Theme`. A path that ends in
   `.svg` is drawn as SVG, any other as a raster image.
 

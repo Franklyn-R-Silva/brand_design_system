@@ -20,6 +20,24 @@ const _lumen = BrandColors(
   navigationBackground: AppBrand.navigationBackground,
 );
 
+const _lumenScales = BrandScales(
+  spacingExtraSmall: AppBrand.spacingExtraSmall,
+  spacingSmall: AppBrand.spacingSmall,
+  spacingMedium: AppBrand.spacingMedium,
+  spacingLarge: AppBrand.spacingLarge,
+  spacingExtraLarge: AppBrand.spacingExtraLarge,
+  radiusExtraSmall: AppBrand.radiusExtraSmall,
+  radiusSmall: AppBrand.radiusSmall,
+  radiusMedium: AppBrand.radiusMedium,
+  radiusLarge: AppBrand.radiusLarge,
+  radiusExtraLarge: AppBrand.radiusExtraLarge,
+  elevationLevel1: AppBrand.elevationLevel1,
+  elevationLevel2: AppBrand.elevationLevel2,
+  elevationLevel3: AppBrand.elevationLevel3,
+  elevationLevel4: AppBrand.elevationLevel4,
+  elevationLevel5: AppBrand.elevationLevel5,
+);
+
 List<Color> _all(BrandColors c) => [
   c.brand50,
   c.brand100,
@@ -31,6 +49,24 @@ List<Color> _all(BrandColors c) => [
   c.brand700,
   c.accent,
   c.navigationBackground,
+];
+
+List<double> _steps(BrandScales s) => [
+  s.spacingExtraSmall,
+  s.spacingSmall,
+  s.spacingMedium,
+  s.spacingLarge,
+  s.spacingExtraLarge,
+  s.radiusExtraSmall,
+  s.radiusSmall,
+  s.radiusMedium,
+  s.radiusLarge,
+  s.radiusExtraLarge,
+  s.elevationLevel1,
+  s.elevationLevel2,
+  s.elevationLevel3,
+  s.elevationLevel4,
+  s.elevationLevel5,
 ];
 
 void main() {
@@ -59,6 +95,22 @@ void main() {
     expect(theme.colorScheme.onSecondary, const Color(0xFF000000));
     expect(theme.extension<BrandColors>(), same(_lumen));
   });
+
+  test(
+    'both themes carry the scales, the default ones when none are given',
+    () {
+      for (final build in [BrandTheme.light, BrandTheme.dark]) {
+        expect(
+          build(_lumen, scales: _lumenScales).extension<BrandScales>(),
+          same(_lumenScales),
+        );
+        expect(
+          build(_lumen).extension<BrandScales>(),
+          same(const BrandScales()),
+        );
+      }
+    },
+  );
 
   group('BrandTheme.textTheme', () {
     TextTheme textTheme({
@@ -181,5 +233,51 @@ void main() {
       for (final color in _all(_lumen)) Color.lerp(color, black, 0.5),
     ]);
     expect(_lumen.lerp(null, 0.5), same(_lumen));
+  });
+
+  test('BrandScales has the Material 3 defaults', () {
+    expect(_steps(const BrandScales()), [
+      ...[4, 8, 16, 24, 32],
+      ...[4, 8, 12, 16, 28],
+      ...[1, 3, 6, 8, 12],
+    ]);
+  });
+
+  test('BrandScales.copyWith replaces only the given steps', () {
+    final steps = _steps(_lumenScales);
+
+    expect(_steps(_lumenScales.copyWith()), steps);
+    expect(
+      _steps(_lumenScales.copyWith(radiusMedium: 99)),
+      [...steps]..[7] = 99,
+    );
+  });
+
+  test('BrandScales.lerp goes from one brand to the other', () {
+    const other = BrandScales(
+      spacingExtraSmall: 100,
+      spacingSmall: 101,
+      spacingMedium: 102,
+      spacingLarge: 103,
+      spacingExtraLarge: 104,
+      radiusExtraSmall: 105,
+      radiusSmall: 106,
+      radiusMedium: 107,
+      radiusLarge: 108,
+      radiusExtraLarge: 109,
+      elevationLevel1: 110,
+      elevationLevel2: 111,
+      elevationLevel3: 112,
+      elevationLevel4: 113,
+      elevationLevel5: 114,
+    );
+
+    expect(_steps(_lumenScales.lerp(other, 0)), _steps(_lumenScales));
+    expect(_steps(_lumenScales.lerp(other, 1)), _steps(other));
+    expect(_steps(_lumenScales.lerp(other, 0.5)), [
+      for (final (i, step) in _steps(_lumenScales).indexed)
+        (step + 100 + i) / 2,
+    ]);
+    expect(_lumenScales.lerp(null, 0.5), same(_lumenScales));
   });
 }

@@ -34,6 +34,7 @@ void main() {
           final theme = Theme.of(tester.element(page));
           expect(theme.brightness, brightness);
           expect(theme.extension<BrandColors>(), brand.colors);
+          expect(theme.extension<BrandScales>(), brand.scales);
 
           final logo = find.byType(BrandLogo);
           if (useCase.path.startsWith('brand/logo')) {

@@ -122,6 +122,120 @@
       },
       "default": {},
       "description": "The brand's fonts, one family for titles and one for body text. Defaults to none."
+    },
+    "spacing": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "extraSmall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 4,
+          "description": "The smallest space between elements. Defaults to 4."
+        },
+        "small": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 8,
+          "description": "The second smallest space between elements. Defaults to 8."
+        },
+        "medium": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 16,
+          "description": "The middle space between elements. Defaults to 16."
+        },
+        "large": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 24,
+          "description": "The second largest space between elements. Defaults to 24."
+        },
+        "extraLarge": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 32,
+          "description": "The largest space between elements. Defaults to 32."
+        }
+      },
+      "default": {},
+      "description": "The space between elements, in logical pixels. A missing step gets its default, on Material's 4 dp grid."
+    },
+    "radius": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "extraSmall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 4,
+          "description": "The smallest corner radius. Defaults to 4."
+        },
+        "small": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 8,
+          "description": "The second smallest corner radius. Defaults to 8."
+        },
+        "medium": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 12,
+          "description": "The middle corner radius. Defaults to 12."
+        },
+        "large": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 16,
+          "description": "The second largest corner radius. Defaults to 16."
+        },
+        "extraLarge": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 28,
+          "description": "The largest corner radius. Defaults to 28."
+        }
+      },
+      "default": {},
+      "description": "The corner radius, in logical pixels. A missing step gets its Material 3 default."
+    },
+    "elevation": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "level1": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 1,
+          "description": "The elevation of level 1. Defaults to 1."
+        },
+        "level2": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 3,
+          "description": "The elevation of level 2. Defaults to 3."
+        },
+        "level3": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 6,
+          "description": "The elevation of level 3. Defaults to 6."
+        },
+        "level4": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 8,
+          "description": "The elevation of level 4. Defaults to 8."
+        },
+        "level5": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "default": 12,
+          "description": "The elevation of level 5. Defaults to 12."
+        }
+      },
+      "default": {},
+      "description": "The elevation, in logical pixels. A missing step gets its Material 3 default."
     }
   },
   "definitions": {

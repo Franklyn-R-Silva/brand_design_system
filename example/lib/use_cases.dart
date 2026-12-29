@@ -9,7 +9,7 @@ import 'brand_addon.dart';
 
 /// Every use case of the catalog.
 ///
-/// They take their colors from the theme, as an app's screens do.
+/// They take their colors and scales from the theme, as an app's screens do.
 List<WidgetbookNode> get catalogDirectories => [
   WidgetbookCategory(
     name: 'Brand',
@@ -21,6 +21,10 @@ List<WidgetbookNode> get catalogDirectories => [
       WidgetbookComponent(
         name: 'Colors',
         useCases: [WidgetbookUseCase(name: 'Scale', builder: _colors)],
+      ),
+      WidgetbookComponent(
+        name: 'Scales',
+        useCases: [WidgetbookUseCase(name: 'Steps', builder: _scales)],
       ),
     ],
   ),
@@ -102,6 +106,91 @@ Widget _colors(BuildContext context) {
           ),
           title: Text(name),
         ),
+    ],
+  );
+}
+
+Widget _scales(BuildContext context) {
+  final theme = Theme.of(context);
+  final scales = theme.extension<BrandScales>()!;
+  final color = theme.colorScheme.primary;
+  Widget section(
+    String name,
+    List<(String, double)> steps,
+    Widget Function(double step) sample,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: scales.spacingMedium,
+    children: [
+      Text(name, style: theme.textTheme.titleMedium),
+      Wrap(
+        spacing: scales.spacingMedium,
+        runSpacing: scales.spacingMedium,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          for (final (label, step) in steps)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: scales.spacingSmall,
+              children: [
+                sample(step),
+                Text('$label\n$step', textAlign: TextAlign.center),
+              ],
+            ),
+        ],
+      ),
+    ],
+  );
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: scales.spacingLarge,
+    children: [
+      section(
+        'spacing',
+        [
+          ('extraSmall', scales.spacingExtraSmall),
+          ('small', scales.spacingSmall),
+          ('medium', scales.spacingMedium),
+          ('large', scales.spacingLarge),
+          ('extraLarge', scales.spacingExtraLarge),
+        ],
+        (step) => ColoredBox(
+          color: color,
+          child: SizedBox.square(dimension: step),
+        ),
+      ),
+      section(
+        'radius',
+        [
+          ('extraSmall', scales.radiusExtraSmall),
+          ('small', scales.radiusSmall),
+          ('medium', scales.radiusMedium),
+          ('large', scales.radiusLarge),
+          ('extraLarge', scales.radiusExtraLarge),
+        ],
+        (step) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(step),
+          ),
+          child: const SizedBox.square(dimension: 56),
+        ),
+      ),
+      section(
+        'elevation',
+        [
+          ('level1', scales.elevationLevel1),
+          ('level2', scales.elevationLevel2),
+          ('level3', scales.elevationLevel3),
+          ('level4', scales.elevationLevel4),
+          ('level5', scales.elevationLevel5),
+        ],
+        (step) => Material(
+          color: color,
+          elevation: step,
+          child: const SizedBox.square(dimension: 56),
+        ),
+      ),
     ],
   );
 }
