@@ -111,6 +111,8 @@ flutter_launcher_icons:
   ios: false
   remove_alpha_ios: true
   image_path: "assets/brand/icon.png"
+  adaptive_icon_foreground: "assets/brand/icon.png"
+  adaptive_icon_background: "#FFF4E5"
   web:
     generate: true
     image_path: "assets/brand/icon.png"
@@ -152,6 +154,92 @@ flutter_native_splash:
     color_dark: "#1A120B"
 '''),
     );
+  });
+
+  test('gives the adaptive icon and the splash images of their own', () {
+    writeBrand();
+    final file = File('$dir/brand.json');
+    final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    json['appIconForeground'] = 'icon/front.png';
+    json['appIconBackground'] = '#1a120b';
+    json['splashImage'] = 'splash/old.png';
+    json['splashImageAndroid12'] = 'splash/round.png';
+    file.writeAsStringSync(jsonEncode(json));
+    for (final path in [
+      'icon/front.png',
+      'splash/old.png',
+      'splash/round.png',
+    ]) {
+      File('$dir/$path').createSync(recursive: true);
+    }
+
+    writeBrandAssets(Brand.load(dir), dir: dir, app: app);
+
+    expect(
+      files(brandAssetsDir),
+      containsAll([
+        '$brandAssetsDir/icon/front.png',
+        '$brandAssetsDir/splash/old.png',
+        '$brandAssetsDir/splash/round.png',
+      ]),
+    );
+    expect(
+      read('flutter_launcher_icons.yaml'),
+      contains('''
+  image_path: "assets/brand/icon.png"
+  adaptive_icon_foreground: "assets/brand/icon/front.png"
+  adaptive_icon_background: "#1A120B"
+'''),
+    );
+    expect(
+      read('flutter_native_splash.yaml'),
+      endsWith('''
+flutter_native_splash:
+  color: "#FFF4E5"
+  image: "assets/brand/splash/old.png"
+  color_dark: "#003F00"
+  android_12:
+    color: "#FFF4E5"
+    image: "assets/brand/splash/round.png"
+    color_dark: "#003F00"
+'''),
+    );
+  });
+
+  test('points index.html at the loading logo, and only there', () {
+    const page =
+        '<meta charset="latin1"> \xE9\r\n'
+        '<style>.loading_logo.svg, .loading_logo.hidden {}</style>\r\n'
+        '<link href="/app/loading_logo.webp?v=2">\r\n'
+        '<img id="loading_logo" src="loading_logo.PNG">\n'
+        '<img src="my_loading_logo.png"><img src="loading_logo_old.png">\n'
+        '<img src="images/loading_logo.png">'
+        '<img src="https://cdn.example.com/loading_logo.png">'
+        '<script>loading_logo.remove()</script>';
+    // The app's own image, which only shares the name.
+    File('$app/web/images/loading_logo.png').createSync(recursive: true);
+    final index = File('$app/web/index.html')
+      ..writeAsBytesSync(latin1.encode(page));
+    final brand = writeBrand();
+    expect(
+      staleBrandAssets(brand, dir: dir, app: app),
+      contains('web/index.html'),
+    );
+
+    writeBrandAssets(brand, dir: dir, app: app);
+
+    expect(
+      latin1.decode(index.readAsBytesSync()),
+      page
+          .replaceFirst('/loading_logo.webp', '/loading_logo.svg')
+          .replaceFirst('"loading_logo.PNG', '"loading_logo.svg'),
+    );
+    expect(staleBrandAssets(brand, dir: dir, app: app), isEmpty);
+    // Up to date, so not touched.
+    final old = DateTime(2020);
+    index.setLastModifiedSync(old);
+    writeBrandAssets(brand, dir: dir, app: app);
+    expect(index.lastModifiedSync(), old);
   });
 
   test('copies the horizontal and the document logo', () {

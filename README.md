@@ -124,7 +124,7 @@ dart run flutter_native_splash:create
 }
 ```
 
-`appIcon` is a square `.png`, as the icon and splash tools need.
+`appIcon` is a square `.png`, as the icon tool needs.
 These keys are optional:
 
 | Key | What it is | Default |
@@ -137,6 +137,9 @@ These keys are optional:
 | `logoDark` | The logo for dark backgrounds | `logoLight` |
 | `logoHorizontalDark` | The horizontal logo for dark backgrounds, such as a menu's header | `logoDark` |
 | `logoDocument` | The logo for documents, such as a PDF: a `.png` or `.jpg` | `logoLight` if it is one of these, or no logo |
+| `appIconForeground`, `appIconBackground` | The [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive) of Android 8 and newer: a square `.png` with a transparent background, and a color | `appIcon` and `brand50` |
+| `splashImage` | The splash image, a `.png`, except on Android 12 and newer | `appIcon` |
+| `splashImageAndroid12` | The splash image of Android 12 and newer, which crop it to a circle: a 1152x1152 `.png` with the content inside a 768-pixel circle | None: Android shows the launcher icon |
 | `webLoadingLogo` | The logo shown while the web page loads | `logoLight` |
 | `tokens` | The file the colors [come from](#take-the-colors-from-design-tokens) | None |
 | `fonts`, `spacing`, `radius`, `elevation` | See below | No fonts, and the steps below |
@@ -232,21 +235,60 @@ code. `Brand.load('brands/lumen', keys: keys)` only reads and checks the brand.
 Import `generator.dart` only in scripts: it uses `dart:io`, which the web does
 not have.
 
+### Keep your own icon and splash settings
+
+The generator writes `flutter_launcher_icons.yaml` and
+`flutter_native_splash.yaml` again on every run, with what depends on the brand.
+Pass the settings that belong to the app, such as a fullscreen splash, from a
+script like `tool/apply_brand.dart`, with or without `keys`:
+
+```dart
+import 'package:brand_design_system/generator.dart';
+
+void main(List<String> args) => generateBrand(
+  args,
+  nativeSplash: {'fullscreen': true, 'web': false},
+  launcherIcons: {'min_sdk_android': 21},
+);
+```
+
+Each entry is added to the file, or replaces the generated one with the same key.
+A map, such as `android_12`, is merged key by key, so the brand's colors stay in
+it. Run the same script with `--check`, not the command: the command does not
+know these settings.
+
+`null` turns a generated entry off. A background image on the splash needs it,
+because `flutter_native_splash` ignores the image when there is a color:
+
+```dart
+nativeSplash: {
+  'background_image': 'assets/splash_background.png',
+  'color': null,
+  'background_image_dark': 'assets/splash_background_dark.png',
+  'color_dark': null,
+},
+```
+
 ### What the command does
 
 The command:
 
-- empties `assets/brand/` and copies into it only this brand's logos, icon and
-  fonts, keeping their paths, so the other brands never reach the binary.
-  Declare the folders of the logos and the icon under `flutter: assets:` in
-  `pubspec.yaml`. The brand folder and its files must be outside
+- empties `assets/brand/` and copies into it only this brand's logos, icon,
+  splash images and fonts, keeping their paths, so the other brands never reach
+  the binary. Declare the folders of the logos and the icon under
+  `flutter: assets:` in `pubspec.yaml`. The brand folder and its files must be outside
   `assets/brand/`, or the command refuses to run;
 - registers the fonts in `pubspec.yaml`, once you [add the markers](#register-the-fonts);
 - copies the web loading logo to `web/loading_logo.<ext>`, if the app has a
-  `web/` folder, for `web/index.html` to show while the app loads;
-- writes `flutter_launcher_icons.yaml` (icon, web favicon on `brand600`) and
-  `flutter_native_splash.yaml` (the icon on `splashBackground`, and on
-  `splashBackgroundDark` in dark mode), which those two tools read on their own.
+  `web/` folder, for `web/index.html` to show while the app loads. Name the file
+  there once, as in `<img src="loading_logo.png">`: when the next brand's logo
+  has another image extension, the command changes it there, and nothing else in
+  the page;
+- writes `flutter_launcher_icons.yaml` (icon, Android's adaptive icon, web
+  favicon on `brand600`) and `flutter_native_splash.yaml` (the splash image on
+  `splashBackground`, and on `splashBackgroundDark` in dark mode), which those
+  two tools read on their own, with
+  [your own settings](#keep-your-own-icon-and-splash-settings).
   The Android and iOS icons are on only if the app has an `android/` or `ios/`
   folder. If the app already has its own version of one of these files, the
   command refuses to run;
@@ -332,8 +374,8 @@ instead of copying their values:
 }
 ```
 
-Each of the fourteen colors, from `brand50` to `splashBackgroundDark`, takes
-either form. A token's `$value` can be:
+Each of the fourteen colors, from `brand50` to `splashBackgroundDark`, and
+`appIconBackground` take either form. A token's `$value` can be:
 
 - a `#rrggbb` string;
 - an alias to another token, such as `"{palette.orange}"`;

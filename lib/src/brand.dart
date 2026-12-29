@@ -87,10 +87,26 @@ enum BrandKey {
   /// these, and to no logo when it is not.
   logoDocument,
 
-  /// The launcher and splash icon, a square `.png` relative to the brand
-  /// folder, as `flutter_launcher_icons` and `flutter_native_splash` need.
-  /// Required.
+  /// The launcher icon, a square `.png` relative to the brand folder, as
+  /// `flutter_launcher_icons` needs. Required.
   appIcon,
+
+  /// The foreground of the adaptive icon of Android 8 and newer, a square
+  /// `.png` relative to the brand folder, with a transparent background.
+  /// Defaults to [appIcon].
+  appIconForeground,
+
+  /// The background of the adaptive icon, `#rrggbb`. Defaults to [brand50].
+  appIconBackground,
+
+  /// The splash image, except on Android 12 and newer: a `.png` relative to the
+  /// brand folder. Defaults to [appIcon].
+  splashImage,
+
+  /// The splash image of Android 12 and newer, which crop it to a circle: a
+  /// `.png` relative to the brand folder. Defaults to none, and Android then
+  /// shows the launcher icon.
+  splashImageAndroid12,
 
   /// The logo the web page shows while the app loads, relative to the brand
   /// folder. Defaults to [logoLight].
@@ -220,6 +236,10 @@ class Brand {
     required this.logoHorizontalDark,
     required this.logoDocument,
     required this.appIcon,
+    required this.appIconForeground,
+    required this.appIconBackground,
+    required this.splashImage,
+    required this.splashImageAndroid12,
     required this.webLoadingLogo,
     required this.titleFonts,
     required this.bodyFonts,
@@ -412,10 +432,18 @@ class Brand {
       );
     }
     final webLoadingLogo = optional(BrandKey.webLoadingLogo);
-    final appIcon = required(BrandKey.appIcon);
-    if (!appIcon.toLowerCase().endsWith('.png')) {
-      throw BrandException(keys[BrandKey.appIcon], 'not a .png: $appIcon');
+    String png(BrandKey key, String path) {
+      if (!path.toLowerCase().endsWith('.png')) {
+        throw BrandException(keys[key], 'not a .png: $path');
+      }
+      return file(keys[key], path);
     }
+
+    final appIcon = png(BrandKey.appIcon, required(BrandKey.appIcon));
+    final appIconForeground = optional(BrandKey.appIconForeground);
+    final appIconBackground = optional(BrandKey.appIconBackground);
+    final splashImage = optional(BrandKey.splashImage);
+    final splashImageAndroid12 = optional(BrandKey.splashImageAndroid12);
 
     final fontsKey = keys[BrandKey.fonts];
     final titleKey = keys.font(BrandFontKey.title);
@@ -527,7 +555,19 @@ class Brand {
           : _documentImage.hasMatch(logoLight)
           ? logoLight
           : null,
-      appIcon: file(keys[BrandKey.appIcon], appIcon),
+      appIcon: appIcon,
+      appIconForeground: appIconForeground == null
+          ? appIcon
+          : png(BrandKey.appIconForeground, appIconForeground),
+      appIconBackground: appIconBackground == null
+          ? colors[BrandKey.brand50]!
+          : color(BrandKey.appIconBackground, appIconBackground),
+      splashImage: splashImage == null
+          ? appIcon
+          : png(BrandKey.splashImage, splashImage),
+      splashImageAndroid12: splashImageAndroid12 == null
+          ? null
+          : png(BrandKey.splashImageAndroid12, splashImageAndroid12),
       webLoadingLogo: webLoadingLogo == null
           ? logoLight
           : file(keys[BrandKey.webLoadingLogo], webLoadingLogo),
@@ -617,7 +657,7 @@ class Brand {
   /// The name of the company behind the app.
   final String company;
 
-  /// Every color as `0xRRGGBB`, keyed from [BrandKey.brand50] to
+  /// Every color of the app as `0xRRGGBB`, keyed from [BrandKey.brand50] to
   /// [BrandKey.splashBackgroundDark].
   final Map<BrandKey, int> colors;
 
@@ -634,8 +674,22 @@ class Brand {
   /// or null when the brand has none.
   final String? logoDocument;
 
-  /// The launcher and splash icon, a `.png` relative to the brand folder.
+  /// The launcher icon, a `.png` relative to the brand folder.
   final String appIcon;
+
+  /// The foreground of Android's adaptive icon, a `.png` relative to the brand
+  /// folder.
+  final String appIconForeground;
+
+  /// The background of Android's adaptive icon, as `0xRRGGBB`.
+  final int appIconBackground;
+
+  /// The splash image, a `.png` relative to the brand folder.
+  final String splashImage;
+
+  /// The splash image of Android 12 and newer, a `.png` relative to the brand
+  /// folder, or null when the brand has none.
+  final String? splashImageAndroid12;
 
   /// The logo the web page shows while the app loads, relative to the brand
   /// folder.

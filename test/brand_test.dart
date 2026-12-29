@@ -48,6 +48,9 @@ void main() {
       throwsA(isA<BrandException>().having((e) => e.key, 'key', key));
 
   test('reads every key', () {
+    for (final name in ['front.png', 'splash.png', 'splash12.png']) {
+      File('${dir.path}/$name').createSync();
+    }
     final brand = read({
       ...minimal(),
       'shortName': 'Lumen',
@@ -60,6 +63,10 @@ void main() {
       'logoDark': 'logo_dark.svg',
       'logoHorizontalDark': 'loading.svg',
       'logoDocument': 'icon.png',
+      'appIconForeground': 'front.png',
+      'appIconBackground': '#263238',
+      'splashImage': 'splash.png',
+      'splashImageAndroid12': 'splash12.png',
       'webLoadingLogo': 'loading.svg',
       'fonts': {
         'title': [
@@ -111,6 +118,10 @@ void main() {
     expect(brand.logoHorizontalDark, 'loading.svg');
     expect(brand.logoDocument, 'icon.png');
     expect(brand.appIcon, 'icon.png');
+    expect(brand.appIconForeground, 'front.png');
+    expect(brand.appIconBackground, 0x263238);
+    expect(brand.splashImage, 'splash.png');
+    expect(brand.splashImageAndroid12, 'splash12.png');
     expect(brand.webLoadingLogo, 'loading.svg');
     expect(brand.titleFonts, [
       (file: 'Serif-Bold.ttf', weight: 700, italic: false),
@@ -314,6 +325,10 @@ void main() {
     expect(brand.company, 'Lumen Market');
     expect(brand.logoHorizontalDark, 'logo.svg');
     expect(brand.logoDocument, isNull);
+    expect(brand.appIconForeground, 'icon.png');
+    expect(brand.appIconBackground, 0xE8F5E9);
+    expect(brand.splashImage, 'icon.png');
+    expect(brand.splashImageAndroid12, isNull);
     expect(brand.webLoadingLogo, 'logo.svg');
     expect(brand.titleFonts, isEmpty);
     expect(brand.bodyFonts, isEmpty);
@@ -396,11 +411,17 @@ void main() {
     );
   });
 
-  test('rejects an app icon that is not a .png', () {
-    expect(
-      () => read({...minimal(), 'appIcon': 'logo.svg'}),
-      failsOn('appIcon'),
-    );
+  test('rejects an icon or a splash image that is not a .png', () {
+    for (final key in [
+      'appIcon',
+      'appIconForeground',
+      'splashImage',
+      'splashImageAndroid12',
+    ]) {
+      for (final bad in ['logo.svg', 'missing.png']) {
+        expect(() => read({...minimal(), key: bad}), failsOn(key));
+      }
+    }
   });
 
   test('rejects a color that is not #rrggbb', () {

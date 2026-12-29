@@ -17,7 +17,8 @@ const String generatedHeader =
 /// two font families.
 ///
 /// The web loading logo is left out: it is copied to `web/`, not to the
-/// assets.
+/// assets. So are the adaptive icon and the splash images, which only
+/// `flutter_launcher_icons` and `flutter_native_splash` read.
 String brandConstants(Brand brand) {
   // JSON escapes are valid in a Dart string, which also needs $ escaped.
   String string(String text) => jsonEncode(text).replaceAll(r'$', r'\$');
@@ -43,13 +44,13 @@ abstract final class AppBrand {
 ''');
   for (final MapEntry(:key, :value) in brand.colors.entries) {
     out.writeln(
-      '  static const Color ${key.name} = Color(0xFF${_hex(value)});',
+      '  static const Color ${key.name} = Color(0xFF${hexColor(value)});',
     );
   }
   out.writeln();
   for (final MapEntry(:key, :value) in brand.colors.entries) {
     final name = 'on${_capitalized(key.name)}';
-    final hex = _hex(readableTextOn(value));
+    final hex = hexColor(readableTextOn(value));
     out.writeln('  static const Color $name = Color(0xFF$hex);');
   }
   for (final MapEntry(key: scale, value: steps) in brand.scales.entries) {
@@ -104,12 +105,10 @@ List<String> contrastWarnings(
         when ratio < minTextContrast)
       // Rounded down, so 4.499 never reads as 4.5. Where white fails, black
       // passes: see readableTextOn.
-      'Warning: ${keys[key]} (#${_hex(brand.colors[key]!)}): white text has a '
+      'Warning: ${keys[key]} (#${hexColor(brand.colors[key]!)}): white text has a '
           'contrast of ${((ratio * 100).floor() / 100).toStringAsFixed(2)}:1, '
           'below WCAG AA ($minTextContrast:1). Use black text.',
 ];
 
 String _capitalized(String name) =>
     '${name[0].toUpperCase()}${name.substring(1)}';
-
-String _hex(int rgb) => rgb.toRadixString(16).padLeft(6, '0').toUpperCase();
