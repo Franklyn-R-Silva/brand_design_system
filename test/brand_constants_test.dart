@@ -276,6 +276,47 @@ void main() {
       expect(exitCode, 0);
     });
 
+    // The start of a PNG, up to the size.
+    List<int> png(int width, int height) => [
+      ...[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13],
+      ...ascii.encode('IHDR'),
+      for (final side in [width, height]) ...[0, 0, side >> 8, side & 0xFF],
+    ];
+
+    for (final (label, bytes, ios, warning) in [
+      ('a wide icon', png(1200, 1024), false, '1200x1024. '),
+      ('a tall icon', png(1024, 1200), false, '1024x1200. '),
+      ('a small icon', png(511, 511), false, 'at least 512x512, '),
+      ('a 512 px icon', png(512, 512), false, null),
+      ('a small icon for iOS', png(1023, 1023), true, 'at least 1024x1024, '),
+      ('a 1024 px icon for iOS', png(1024, 1024), true, null),
+      ('a cut PNG', png(400, 120).sublist(0, 23), false, null),
+      ('another format', List.filled(24, 0x20), false, null),
+    ]) {
+      test('${warning == null ? 'accepts' : 'warns about'} $label', () {
+        writeBrand(accent: '#00695C', brand600: '#A84F00');
+        File('icon.png').writeAsBytesSync(bytes);
+        if (ios) Directory('ios').createSync();
+        final warnings = [
+          if (warning != null)
+            allOf(
+              startsWith('Warning: appIcon (icon.png): '),
+              contains(warning),
+            ),
+        ];
+
+        runGenerate();
+        expect(err.lines, warnings);
+        expect(File('assets/brand/icon.png').readAsBytesSync(), bytes);
+
+        exitCode = 0;
+        err.lines.clear();
+        runGenerate(['--check']);
+        expect(err.lines, warnings);
+        expect(exitCode, 0);
+      });
+    }
+
     group('--app-name', () {
       const manifest = 'android/app/src/main/AndroidManifest.xml';
       const plist = 'ios/Runner/Info.plist';
