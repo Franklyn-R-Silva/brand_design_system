@@ -28,6 +28,7 @@ void main() {
         'id': 'lumen',
         'name': 'Lumen Bakery',
         'shortName': r'''Lumen's "$1"''',
+        'company': 'Lumen Foods',
         'brand50': '#FFF4E5',
         'brand100': '#FFE0B2',
         'brand200': '#FFCC80',
