@@ -2,7 +2,7 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
-## Unreleased
+## 0.4.0
 
 A valid `brand.json` from 0.3.0 is read the same. The generated files change, so
 run the generator once after updating, or `--check` fails in CI.
