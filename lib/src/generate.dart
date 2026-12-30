@@ -72,9 +72,27 @@ void generateBrand(
     final constants = brandConstants(brand);
     // Fails on broken markers before anything is written.
     final pubspec = File('pubspec.yaml');
-    final fontsInPubspec =
-        pubspec.existsSync() &&
-        updateFonts(brand, pubspec.readAsStringSync()) != null;
+    final yaml = pubspec.existsSync() ? pubspec.readAsStringSync() : null;
+    final assetsInPubspec = updateAssets(brand, yaml ?? '') != null;
+    final fontsInPubspec = updateFonts(brand, yaml ?? '') != null;
+    // As the run leaves it, so only what the markers do not solve is missing.
+    final undeclared = yaml == null
+        ? const <String>[]
+        : undeclaredAssets(brand, updatePubspec(brand, yaml));
+    bool isFont(String path) =>
+        brand.fontFiles.any((file) => path == '$brandAssetsDir/$file');
+    for (final (section, hasMarkers, missing) in [
+      ('assets', assetsInPubspec, undeclared.any((path) => !isFont(path))),
+      ('fonts', fontsInPubspec, undeclared.any(isFont)),
+    ]) {
+      if (hasMarkers && missing) {
+        stderr.writeln(
+          'Warning: pubspec.yaml: the "brand_design_system $section" comments '
+          'are not under `$section:` in the `flutter:` section. Move them '
+          'there, or the app does not get these files.',
+        );
+      }
+    }
     // Also throws for whatever the run would refuse, before --out is created.
     final staleAssets = staleBrandAssets(
       brand,
@@ -114,15 +132,28 @@ void generateBrand(
         for (final path in staleAssets)
           if (uri(path) != uri(out)) path,
       ];
-      if (stale.isEmpty) {
+      if (stale.isEmpty && undeclared.isEmpty) {
         stdout.writeln('Brand $dir is up to date.');
         return;
       }
-      stderr.writeln('Brand $dir: these files are out of date:');
-      for (final path in stale) {
-        stderr.writeln('  $path');
+      if (undeclared.isNotEmpty) {
+        stderr.writeln('Brand $dir: pubspec.yaml does not declare:');
+        for (final path in undeclared) {
+          stderr.writeln('  $path');
+        }
+        stderr.writeln(
+          'Declare them under `flutter:`, images in `assets:` and fonts in '
+          '`fonts:`. Without --check,\nthe same command prints the block to '
+          'paste there, for each one without its marker comments.',
+        );
       }
-      stderr.writeln('To update them, run the same command without --check.');
+      if (stale.isNotEmpty) {
+        stderr.writeln('Brand $dir: these files are out of date:');
+        for (final path in stale) {
+          stderr.writeln('  $path');
+        }
+        stderr.writeln('To update them, run the same command without --check.');
+      }
       exitCode = 1;
       return;
     }
@@ -143,6 +174,15 @@ void generateBrand(
       // Again: a folder of --out inside assets/brand/ was just emptied.
       ..createSync(recursive: true)
       ..writeAsStringSync(constants);
+    if (!assetsInPubspec) {
+      stdout.writeln(
+        'To declare the images, paste this once in pubspec.yaml, under '
+        '`assets:` in the\n`flutter:` section; the next runs update it. Remove '
+        'your other lines for\nassets/brand/, as the next brand may not have '
+        'those files:',
+      );
+      stdout.writeln(assetsBlock(brand));
+    }
     if (brand.fontFiles.isNotEmpty && !fontsInPubspec) {
       stdout.writeln(
         'To register the fonts, paste this once in pubspec.yaml, under '

@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:yaml/yaml.dart';
+
 import 'brand.dart';
 
 /// The app folder the generator owns: emptied and refilled with the chosen
@@ -13,6 +15,9 @@ const String titleFontFamily = 'BrandTitle';
 
 /// The family name of the body font, the same for every brand.
 const String bodyFontFamily = 'BrandBody';
+
+const _assetsBegin = '# BEGIN brand_design_system assets';
+const _assetsEnd = '# END brand_design_system assets';
 
 const _fontsBegin = '# BEGIN brand_design_system fonts';
 const _fontsEnd = '# END brand_design_system fonts';
@@ -282,6 +287,67 @@ $tool:
 ${lines(merged, '  ')}''');
 }
 
+/// The images of [brand] that `AppBrand` names, by their path in its folder.
+Set<String> _images(Brand brand) => {
+  brand.logoLight,
+  brand.logoDark,
+  brand.logoHorizontalDark,
+  ?brand.logoDocument,
+  ?brand.logoSymbol,
+  ?brand.logoSymbolDark,
+  brand.appIcon,
+};
+
+/// The entries of `flutter: assets:` for [brand], between the pair of marker
+/// comments that [updateAssets] looks for, to paste in `pubspec.yaml` once.
+String assetsBlock(Brand brand) =>
+    updateAssets(brand, '    $_assetsBegin\n    $_assetsEnd')!;
+
+/// [pubspec] with the lines between its marker comments replaced by the images
+/// of [brand] that `AppBrand` names, or null when it has no markers: the app
+/// did not opt in.
+///
+/// Throws a [FileSystemException] when the markers are not one pair in order.
+String? updateAssets(Brand brand, String pubspec) =>
+    _updateBlock(pubspec, _assetsBegin, _assetsEnd, [
+      // Every Flutter reads a `path:` as it is. A plain string is a URI for the
+      // newer ones only, so a name with a `#` would not work in all of them.
+      for (final image in _images(brand))
+        '- path: ${jsonEncode('$brandAssetsDir/$image')}',
+    ]);
+
+/// The paths in `AppBrand` for [brand] that [pubspec] does not declare, by file
+/// or by folder, in its `flutter:` section.
+///
+/// Throws a [FormatException] when [pubspec] is not valid YAML.
+List<String> undeclaredAssets(Brand brand, String pubspec) {
+  final yaml = loadYaml(pubspec, sourceUrl: Uri(path: 'pubspec.yaml'));
+  final flutter = yaml is Map ? yaml['flutter'] : null;
+  List<Object?> list(Object? map, String key) =>
+      switch (map is Map ? map[key] : null) {
+        final List<Object?> list => list,
+        _ => const [],
+      };
+  final declared = {
+    for (final entry in list(flutter, 'assets'))
+      entry is Map ? entry['path'] : entry,
+    for (final family in list(flutter, 'fonts'))
+      for (final font in list(family, 'fonts'))
+        if (font is Map) font['asset'],
+  }.whereType<String>().toSet();
+  final uris = {for (final path in declared) ?Uri.tryParse(path)};
+  bool isDeclared(String path) =>
+      declared.contains(path) ||
+      uris.contains(Uri(pathSegments: path.split('/')));
+  return [
+    for (final file in {..._images(brand), ...brand.fontFiles})
+      if ('$brandAssetsDir/$file' case final path
+          when !isDeclared(path) &&
+              !isDeclared(path.substring(0, path.lastIndexOf('/') + 1)))
+        path,
+  ];
+}
+
 /// The entries of `flutter: fonts:` for [brand], between the pair of marker
 /// comments that [updateFonts] looks for, to paste in `pubspec.yaml` once.
 String fontsBlock(Brand brand) =>
@@ -292,40 +358,60 @@ String fontsBlock(Brand brand) =>
 ///
 /// Throws a [FileSystemException] when the markers are not one pair in order.
 String? updateFonts(Brand brand, String pubspec) {
+  // Flutter parses a font's path as a URI.
+  Uri asset(String file) =>
+      Uri(pathSegments: '$brandAssetsDir/$file'.split('/'));
+  return _updateBlock(pubspec, _fontsBegin, _fontsEnd, [
+    for (final (name, fonts) in [
+      (titleFontFamily, brand.titleFonts),
+      (bodyFontFamily, brand.bodyFonts),
+    ]) ...[
+      '- family: $name',
+      // Listed even without files: Flutter rejects a `fonts:` key left empty.
+      '  fonts:${fonts.isEmpty ? ' []' : ''}',
+      for (final (:file, :weight, :italic) in fonts) ...[
+        '    - asset: "${asset(file)}"',
+        '      weight: $weight',
+        if (italic) '      style: italic',
+      ],
+    ],
+  ]);
+}
+
+/// [pubspec] with both blocks of [brand], [updateAssets] and [updateFonts],
+/// where it has their markers.
+String updatePubspec(Brand brand, String pubspec) {
+  final updated = updateAssets(brand, pubspec) ?? pubspec;
+  return updateFonts(brand, updated) ?? updated;
+}
+
+/// [pubspec] with the lines between the comments [beginMarker] and [endMarker]
+/// replaced by [block], at their indentation, or null when it has neither.
+String? _updateBlock(
+  String pubspec,
+  String beginMarker,
+  String endMarker,
+  List<String> block,
+) {
   final lines = pubspec.split('\n');
   List<int> find(String marker) => [
     for (final (i, line) in lines.indexed)
       if (line.trim() == marker) i,
   ];
-  final begin = find(_fontsBegin);
-  final end = find(_fontsEnd);
+  final begin = find(beginMarker);
+  final end = find(endMarker);
   if (begin.isEmpty && end.isEmpty) return null;
   if (begin.length != 1 || end.length != 1 || end.single < begin.single) {
-    throw const FileSystemException(
-      'needs one "$_fontsBegin" line and, after it, one "$_fontsEnd" line',
+    throw FileSystemException(
+      'needs one "$beginMarker" line and, after it, one "$endMarker" line',
       'pubspec.yaml',
     );
   }
   final marker = lines[begin.single];
   final indent = marker.substring(0, marker.indexOf('#'));
   final eol = marker.endsWith('\r') ? '\r' : '';
-  // Flutter parses a font's path as a URI, unlike the other assets'.
-  Uri asset(String file) =>
-      Uri(pathSegments: '$brandAssetsDir/$file'.split('/'));
   lines.replaceRange(begin.single + 1, end.single, [
-    for (final (name, fonts) in [
-      (titleFontFamily, brand.titleFonts),
-      (bodyFontFamily, brand.bodyFonts),
-    ]) ...[
-      '$indent- family: $name$eol',
-      // Listed even without files: Flutter rejects a `fonts:` key left empty.
-      '$indent  fonts:${fonts.isEmpty ? ' []' : ''}$eol',
-      for (final (:file, :weight, :italic) in fonts) ...[
-        '$indent    - asset: "${asset(file)}"$eol',
-        '$indent      weight: $weight$eol',
-        if (italic) '$indent      style: italic$eol',
-      ],
-    ],
+    for (final line in block) '$indent$line$eol',
   ]);
   return lines.join('\n');
 }
@@ -340,8 +426,8 @@ String? updateFonts(Brand brand, String pubspec) {
 /// [launcherIcons] says about the web. Then it writes
 /// `flutter_launcher_icons.yaml` and `flutter_native_splash.yaml` from the
 /// images and the colors, with the app's own [launcherIcons] and
-/// [nativeSplash] on top, and updates the fonts in a `pubspec.yaml` with the
-/// markers, as [updateFonts] does.
+/// [nativeSplash] on top, and updates the images and the fonts in a
+/// `pubspec.yaml` with the markers, as [updatePubspec] does.
 ///
 /// With [appName], it also puts the brand's names, and `brand600` as the theme
 /// color, in the files of [app] that name it on Android, iOS and the web.
@@ -441,13 +527,7 @@ List<String> staleBrandAssets(
   final files = <String, List<int>>{};
   final old = <FileSystemEntity>[];
   final assets = {
-    brand.logoLight,
-    brand.logoDark,
-    brand.logoHorizontalDark,
-    ?brand.logoDocument,
-    ?brand.logoSymbol,
-    ?brand.logoSymbolDark,
-    brand.appIcon,
+    ..._images(brand),
     brand.appIconForeground,
     brand.splashImage,
     ?brand.splashImageAndroid12,
@@ -565,9 +645,9 @@ List<String> staleBrandAssets(
   final pubspec = File('$app/pubspec.yaml');
   if (pubspec.existsSync()) {
     final before = pubspec.readAsStringSync();
-    final after = updateFonts(brand, before);
+    final after = updatePubspec(brand, before);
     // Left out when up to date: a newer pubspec.yaml makes pub resolve again.
-    if (after != null && after != before) {
+    if (after != before) {
       files['pubspec.yaml'] = utf8.encode(after);
     }
   }

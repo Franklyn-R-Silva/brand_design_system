@@ -86,7 +86,7 @@ dart run flutter_native_splash:create
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/screenshots/generate.gif"
-    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the brand's names, the const colors, the text color for each, the spacing, radius and elevation steps, the asset paths and the font families."
+    alt="A terminal runs the generator on a brand whose accent is &quot;teal&quot;: it fails with accent: not a #rrggbb color. With the accent fixed, the same command warns that white text is hard to read on brand600, accent and navigationBackground, prints the images and the fonts to paste in pubspec.yaml and writes the brand, and lib/app_brand.dart shows the class AppBrand with the brand's names, the const colors, the text color for each, the spacing, radius and elevation steps, the asset paths and the font families."
     width="860"
   />
 </p>
@@ -277,10 +277,11 @@ The command:
 
 - empties `assets/brand/` and copies into it only this brand's logos, icon,
   splash images and fonts, keeping their paths, so the other brands never reach
-  the binary. Declare the folders of the logos and the icon under
-  `flutter: assets:` in `pubspec.yaml`. The brand folder and its files must be outside
-  `assets/brand/`, or the command refuses to run;
-- registers the fonts in `pubspec.yaml`, once you [add the markers](#register-the-fonts);
+  the binary. The brand folder and its files must be outside `assets/brand/`, or
+  the command refuses to run;
+- declares the logos and the icon, and registers the fonts, in `pubspec.yaml`,
+  once you add the markers of [the images](#declare-the-images) and of
+  [the fonts](#register-the-fonts);
 - copies the web loading logo to `web/loading_logo.<ext>`, if the app has a
   `web/` folder, for `web/index.html` to show while the app loads. Name the file
   there once, as in `<img src="loading_logo.png">`: when the next brand's logo
@@ -370,6 +371,10 @@ committed, as a GitHub Actions step:
 
 If you run the command with `--app-name`, add it here too.
 
+It also fails when `pubspec.yaml` does not declare a logo, the icon or a font of
+`AppBrand`, by its file or its folder, with or without
+[the markers](#declare-the-images).
+
 It does not check the icons and splash screens that `flutter_launcher_icons` and
 `flutter_native_splash` write.
 
@@ -422,11 +427,29 @@ The contrast warnings and `--check` use the colors the tokens lead to. The token
 file is not copied into the app. Only the colors take references: fonts and scales
 are still written in `brand.json`.
 
+### Declare the images
+
+The command only edits `pubspec.yaml` between pairs of marker comments, one for
+the images and one for the fonts. Without a pair, it leaves that part alone and
+prints the block to paste, once. The one of the logos and the icon goes under
+`assets:` in the `flutter:` section (add the `assets:` key if there is none):
+
+```yaml
+flutter:
+  assets:
+    # BEGIN brand_design_system assets
+    - path: "assets/brand/logos/light.png"
+    - path: "assets/brand/logos/dark.png"
+    - path: "assets/brand/icon.png"
+    # END brand_design_system assets
+```
+
+Remove the lines you had for `assets/brand/`: the next brand may not have those
+files. The app's own assets can go before or after the markers.
+
 ### Register the fonts
 
-The command only edits `pubspec.yaml` between two marker comments. Without them,
-it leaves the file alone and prints the block to paste, once, under `fonts:` in
-the `flutter:` section (add the `fonts:` key if there is none):
+The block of the fonts goes under `fonts:` in the same section:
 
 ```yaml
 flutter:
@@ -448,9 +471,10 @@ flutter:
 
 From then on, each run replaces the lines between the markers, at the markers'
 indentation, and nothing else, so the app's own fonts can go before or after
-them. `--check` covers these lines too. The family names are the same for every
-brand, and a brand without fonts leaves both families empty. If one marker is
-missing, repeated or out of order, the command fails and writes nothing.
+them. `--check` covers the lines of both pairs too. The family names are the same
+for every brand, and a brand without fonts leaves both families empty. If one
+marker is missing, repeated or out of order, in either pair, the command fails
+and writes nothing.
 
 ## Use the brand in the app
 

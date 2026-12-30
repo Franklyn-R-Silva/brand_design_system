@@ -42,6 +42,12 @@ run the generator once after updating, or `--check` fails in CI.
   with `appIcon`, and warns about a `web/favicon.ico`, which it does not write:
   both could keep the previous brand. `--check` fails until you run the
   generator again if the first one is out of date (#53).
+- The generator keeps the logos and the icon in `pubspec.yaml` up to date between
+  two marker comments, as it does the fonts, so a brand with other folders no
+  longer breaks its assets. Without the markers, it prints the block to paste,
+  and `--check` now fails when an image or a font of `AppBrand` is not declared
+  there, by file or by folder. When you paste the block, remove your other lines
+  for `assets/brand/`: the next brand may not have those files (#56).
 
 ## 0.3.0
 
