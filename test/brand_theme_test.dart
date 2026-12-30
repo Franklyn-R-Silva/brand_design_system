@@ -380,6 +380,16 @@ void main() {
     });
   });
 
+  test('closestWeight picks the nearest weight, the lighter one on a tie', () {
+    const weights = [FontWeight.w700, FontWeight.w400, FontWeight.w500];
+
+    expect(closestWeight(weights, FontWeight.w500), FontWeight.w500);
+    expect(closestWeight(weights, FontWeight.w600), FontWeight.w500);
+    expect(closestWeight(weights, FontWeight.w900), FontWeight.w700);
+    expect(closestWeight(weights, FontWeight.w100), FontWeight.w400);
+    expect(closestWeight(const [], FontWeight.w400), isNull);
+  });
+
   group('BrandTheme.textTheme', () {
     TextTheme textTheme({
       List<FontWeight> title = AppBrand.titleFontWeights,
