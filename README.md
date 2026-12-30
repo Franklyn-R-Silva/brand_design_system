@@ -454,7 +454,7 @@ missing, repeated or out of order, the command fails and writes nothing.
 
 ## Use the brand in the app
 
-Four optional helpers build on the generated `AppBrand`. An app can keep its
+Five optional helpers build on the generated `AppBrand`. An app can keep its
 own theme and use only the constants.
 
 ```dart
@@ -571,6 +571,17 @@ MaterialApp(
   lighter one on a tie), so Flutter never has to imitate one. A brand without fonts
   keeps the default typography, and so does a theme without `textTheme`. The
   fonts must be [registered](#register-the-fonts).
+- `closestWeight` is the same rule for your own theme or styles. It returns null
+  for a brand without fonts, so give the weight you want as the fallback:
+
+  ```dart
+  TextStyle(
+    fontFamily: AppBrand.titleFontFamily,
+    fontWeight: closestWeight(AppBrand.titleFontWeights, FontWeight.w600) ??
+        FontWeight.w600,
+  )
+  ```
+
 - `BrandColors` is a `ThemeExtension`, so widgets read the whole scale with
   `Theme.of(context).extension<BrandColors>()!.brand200`. Both themes carry it;
   in your own theme, add it to `ThemeData(extensions: [brandColors])`. Its last

@@ -7,6 +7,24 @@ import 'brand_colors.dart';
 import 'brand_scales.dart';
 import 'contrast.dart';
 
+/// The weight in [weights] closest to [wanted], the lighter one on a tie, or
+/// null when [weights] is empty.
+///
+/// For an app with its own theme: with `AppBrand.titleFontWeights` or
+/// `AppBrand.bodyFontWeights`, it gives a weight the brand's family has, so
+/// Flutter does not simulate a bold. [BrandTheme.textTheme] already uses it.
+FontWeight? closestWeight(List<FontWeight> weights, FontWeight wanted) {
+  if (weights.isEmpty) return null;
+  int distance(FontWeight w) => (w.value - wanted.value).abs();
+  return weights.reduce(
+    (a, b) => switch (distance(a) - distance(b)) {
+      < 0 => a,
+      > 0 => b,
+      _ => a.value < b.value ? a : b,
+    },
+  );
+}
+
 /// Light and dark themes built from a brand's colors.
 ///
 /// Both carry the [BrandColors] they were built from. The surfaces and the
@@ -84,9 +102,9 @@ abstract final class BrandTheme {
   /// title family in the display, headline and title styles, and the body
   /// family in the body and label styles.
   ///
-  /// Each style keeps Material's size and takes the weight closest to
-  /// Material's that the family has, the lighter one on a tie. A family
-  /// without weights leaves its styles as they are.
+  /// Each style keeps Material's size and takes the [closestWeight] to
+  /// Material's that the family has. A family without weights leaves its styles
+  /// as they are.
   static TextTheme textTheme({
     required String titleFontFamily,
     required List<FontWeight> titleFontWeights,
@@ -123,18 +141,9 @@ abstract final class BrandTheme {
     String family,
     List<FontWeight> weights,
   ) {
-    if (weights.isEmpty) return null;
-    int distance(FontWeight w) => (w.value - style.fontWeight!.value).abs();
-    return TextStyle(
-      fontFamily: family,
-      fontWeight: weights.reduce(
-        (a, b) => switch (distance(a) - distance(b)) {
-          < 0 => a,
-          > 0 => b,
-          _ => a.value < b.value ? a : b,
-        },
-      ),
-    );
+    final weight = closestWeight(weights, style.fontWeight!);
+    if (weight == null) return null;
+    return TextStyle(fontFamily: family, fontWeight: weight);
   }
 
   static ThemeData _theme(
