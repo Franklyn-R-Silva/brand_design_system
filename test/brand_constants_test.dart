@@ -622,14 +622,87 @@ void main() {
       expect(snapshot(), before);
     });
 
-    test('without markers, prints the fonts and leaves pubspec.yaml', () {
+    test('without markers, prints both blocks and leaves pubspec.yaml', () {
       writeBrand();
       final pubspec = File('pubspec.yaml')..writeAsStringSync('name: app\n');
 
       runGenerate();
 
       expect(pubspec.readAsStringSync(), 'name: app\n');
-      expect(out.lines, contains(fontsBlock(Brand.load('.'))));
+      final brand = Brand.load('.');
+      expect(out.lines, containsAll([assetsBlock(brand), fontsBlock(brand)]));
+      expect(
+        out.lines,
+        contains(contains('Remove your other lines for\nassets/brand/')),
+      );
+      expect(check(), [
+        r'assets/brand/logos/light $1.png',
+        'assets/brand/logos/dark.png',
+        'assets/brand/logos/symbol.svg',
+        'assets/brand/icon.png',
+        'assets/brand/fonts/Lumen-Bold.ttf',
+        'assets/brand/fonts/Lumen-Regular.ttf',
+        'assets/brand/fonts/Lumen-Italic.ttf',
+      ]);
+      expect(err.lines, isNot(contains(contains('out of date'))));
+      expect(exitCode, 1);
+
+      pubspec.writeAsStringSync(
+        'flutter:\n  assets:\n    - assets/brand/\n'
+        '    - assets/brand/logos/\n    - assets/brand/fonts/\n',
+      );
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+    });
+
+    test('warns about markers outside the flutter section', () {
+      writeBrand();
+      final brand = Brand.load('.');
+      final images = 'assets:\n${assetsBlock(brand)}\n';
+      final fonts = 'fonts:\n${fontsBlock(brand)}\n';
+      Matcher warns(String section) =>
+          contains(contains('"brand_design_system $section" comments'));
+
+      File('pubspec.yaml').writeAsStringSync('${images}flutter:\n  $fonts');
+      runGenerate();
+      expect(err.lines, warns('assets'));
+      expect(err.lines, isNot(warns('fonts')));
+      expect(check(), contains('assets/brand/icon.png'));
+      expect(exitCode, 1);
+
+      err.lines.clear();
+      File('pubspec.yaml').writeAsStringSync('${fonts}flutter:\n  $images');
+      runGenerate();
+      expect(err.lines, warns('fonts'));
+      expect(err.lines, isNot(warns('assets')));
+    });
+
+    test('with markers, follows a brand with other folders', () {
+      writeBrand();
+      final pubspec = File('pubspec.yaml');
+      String app() {
+        final brand = Brand.load('.');
+        return 'flutter:\n  assets:\n${assetsBlock(brand)}\n'
+            '  fonts:\n${fontsBlock(brand)}\n';
+      }
+
+      pubspec.writeAsStringSync(app());
+      runGenerate();
+      expect(check(), isEmpty);
+      expect(exitCode, 0);
+
+      Directory('logos').renameSync('img');
+      final json = File('brand.json');
+      json.writeAsStringSync(
+        json.readAsStringSync().replaceAll('logos/', 'img/'),
+      );
+      expect(check(), contains('pubspec.yaml'));
+      expect(err.lines, isNot(contains(contains('does not declare'))));
+      expect(exitCode, 1);
+
+      runGenerate();
+      expect(pubspec.readAsStringSync(), app());
+      expect(pubspec.readAsStringSync(), contains('assets/brand/img/dark.png'));
       expect(check(), isEmpty);
       expect(exitCode, 0);
     });
@@ -789,8 +862,10 @@ flutter_native_splash:
     test('with markers, updates and checks the fonts in pubspec.yaml', () {
       writeBrand();
       final pubspec = File('pubspec.yaml');
+      final brand = Brand.load('.');
       final updated =
-          'name: app\nflutter:\n  fonts:\n${fontsBlock(Brand.load('.'))}\n';
+          'name: app\nflutter:\n  assets:\n${assetsBlock(brand)}\n'
+          '  fonts:\n${fontsBlock(brand)}\n';
       pubspec.writeAsStringSync(updated.replaceFirst('700', '600'));
       runGenerate(['--check']);
       expect(err.lines, contains('  pubspec.yaml'));

@@ -403,6 +403,95 @@ flutter_native_splash:
     });
   });
 
+  test('updateAssets replaces only the lines between the markers', () {
+    final brand = writeBrand(logoLight: 'img/light #1.png');
+    const begin = '# BEGIN brand_design_system assets';
+    const end = '# END brand_design_system assets';
+    const before = 'flutter:\n  assets:\n  - own/ # kept\n  $begin\n';
+    const after = '  $end\n\n# last line';
+
+    final updated = updateAssets(brand, '$before  - assets/brand/old/\n$after');
+
+    expect(
+      updated,
+      '$before'
+      '  - path: "assets/brand/img/light #1.png"\n'
+      '  - path: "assets/brand/logos/dark.png"\n'
+      '  - path: "assets/brand/icon.png"\n'
+      '$after',
+    );
+    final crlf = updated!.replaceAll('\n', '\r\n');
+    expect(updateAssets(brand, crlf), crlf);
+    expect(updateAssets(brand, 'flutter:\n  assets:\n'), isNull);
+    expect(
+      () => updateAssets(brand, begin),
+      throwsA(isA<FileSystemException>()),
+    );
+  });
+
+  group('undeclaredAssets', () {
+    const images = [
+      'assets/brand/logos/light.png',
+      'assets/brand/logos/dark.png',
+      'assets/brand/icon.png',
+    ];
+    const fonts = [
+      'assets/brand/fonts/Lumen #1.ttf',
+      'assets/brand/fonts/Lumen-Regular.ttf',
+      'assets/brand/fonts/Lumen-Italic.ttf',
+    ];
+    const folders =
+        'flutter:\n'
+        '  assets:\n'
+        '    - assets/brand/ # the icon\n'
+        '    - path: assets/brand/logos/\n'
+        '      flavors: [free]\n';
+
+    for (final (name, pubspec, expected) in [
+      ('nothing declared', 'name: app\n', [...images, ...fonts]),
+      ('an empty flutter section', 'flutter:\n', [...images, ...fonts]),
+      ('folders', folders, fonts),
+      ('a folder of fonts', '$folders    - assets/brand/fonts/\n', isEmpty),
+      (
+        'files and the fonts as URIs',
+        'flutter:\n'
+            '  assets: ["assets/brand/icon.png", assets/brand/logos/dark.png]\n'
+            '  fonts:\n'
+            '    - family: Own\n'
+            '      fonts:\n'
+            '        - asset: assets/brand/fonts/Lumen%20%231.ttf\n',
+        [images.first, ...fonts.skip(1)],
+      ),
+      (
+        'a parent folder, a comment and another section',
+        'flutter:\n'
+            '  assets:\n'
+            '    - assets/\n'
+            '    - assets/brand/logos\n'
+            '    # - assets/brand/logos/\n'
+            'flutter_launcher_icons:\n'
+            '  image_path: assets/brand/icon.png\n',
+        [...images, ...fonts],
+      ),
+    ]) {
+      test('with $name', () {
+        expect(undeclaredAssets(writeBrand(), pubspec), expected);
+      });
+    }
+
+    test('finds nothing missing in the blocks', () {
+      final brand = writeBrand(logoLight: 'img/100% light #1.png');
+      expect(
+        undeclaredAssets(
+          brand,
+          'flutter:\n  assets:\n${assetsBlock(brand)}\n'
+          '  fonts:\n${fontsBlock(brand)}\n',
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('refuses to empty a folder holding', () {
     for (final (name, brandDir, logo, kept) in [
       ('the brand', '/$brandAssetsDir/lumen', 'logos/light.png', 'brand.json'),
