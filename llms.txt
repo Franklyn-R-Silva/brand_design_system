@@ -22,6 +22,7 @@ The example app is a Widgetbook catalog (Widgetbook is a dependency of `example/
 
 - [README](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/README.md): What the package does, with a diagram of the flow
 - [Example app](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/example/lib/use_cases.dart): The catalog's components, which take their colors and scales from the theme
+- [Example brand](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/example/brands/quillmoor/brand.json): A complete brand folder to copy, without fonts
 
 ## Optional
 

@@ -74,7 +74,7 @@ const catalogBrands = [
       radiusLarge: 6,
       radiusExtraLarge: 10,
     ),
-    logoLight: 'assets/logos/quillmoor_light.svg',
-    logoDark: 'assets/logos/quillmoor_dark.svg',
+    logoLight: 'brands/quillmoor/logos/light.svg',
+    logoDark: 'brands/quillmoor/logos/dark.svg',
   ),
 ];
