@@ -129,7 +129,7 @@ These keys are optional:
 
 | Key | What it is | Default |
 |---|---|---|
-| `shortName`, `company` | The name under the icon and the company's name | `name` |
+| `shortName`, `company` | The name under the icon, which [`--app-name`](#name-the-app-after-the-brand) writes, and the company's name | `name` |
 | `brand200`, `brand300`, `brand400` | The middle of the scale | An even step between the closest colors that are set |
 | `navigationBackground` | The navigation background | `brand600` |
 | `navigationActive`, `navigationHover` | The background of the active and of the hovered navigation item | `navigationBackground`, so the item does not stand out |
@@ -282,7 +282,7 @@ The command:
   `web/` folder, for `web/index.html` to show while the app loads. Name the file
   there once, as in `<img src="loading_logo.png">`: when the next brand's logo
   has another image extension, the command changes it there, and nothing else in
-  the page;
+  the page unless you [add `--app-name`](#name-the-app-after-the-brand);
 - replaces `web/icons/apple-touch-icon.png`, if the app has one, with `appIcon`,
   even when your `launcherIcons` turn the web icons off or change their image.
   It only warns about a `web/favicon.ico`, which can still be another brand's:
@@ -311,6 +311,26 @@ const ColoredBox(
   child: Text('New', style: TextStyle(color: AppBrand.onAccent)),
 )
 ```
+
+### Name the app after the brand
+
+Add `--app-name` to also put the brand's names in the files of the app that show
+them. It is off by default, because these files are yours:
+
+| File | What changes | Value |
+|---|---|---|
+| `android/app/src/main/AndroidManifest.xml` | `android:label` of `<application>` | `shortName` |
+| `ios/Runner/Info.plist` | `CFBundleDisplayName` | `shortName` |
+| `web/index.html` | `<title>` | `name` |
+| | `apple-mobile-web-app-title` | `shortName` |
+| | Every `<meta name="theme-color">` | `brand600` |
+| `web/manifest.json` | `name` and `short_name` | `name` and `shortName` |
+
+Only these values change, and one that the file does not have is not added. An
+Android or iOS label that is missing, or is a reference such as
+`@string/app_name`, `${appName}` or `$(APP_NAME)`, gets a warning and is left
+alone: set the name where the reference points to. So is the iOS one when
+`shortName` itself has `${` or `$(`, which Xcode would read as a variable.
 
 ### Check the contrast
 
@@ -344,6 +364,8 @@ committed, as a GitHub Actions step:
 - run: flutter pub get
 - run: dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart --check
 ```
+
+If you run the command with `--app-name`, add it here too.
 
 It does not check the icons and splash screens that `flutter_launcher_icons` and
 `flutter_native_splash` write.

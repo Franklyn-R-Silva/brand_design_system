@@ -16,6 +16,10 @@ run the generator once after updating, or `--check` fails in CI.
 - `BrandTheme.light` and `BrandTheme.dark` take `navigationColors: true`, which
   gives `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
   navigation colors. Off by default (#52).
+- `--app-name` puts the brand's names in `AndroidManifest.xml`, `Info.plist`,
+  `web/index.html` and `web/manifest.json`, and `brand600` in the page's
+  `theme-color`, so the installed app and the page no longer keep the previous
+  brand's. Off by default (#59).
 
 ### Fixes
 

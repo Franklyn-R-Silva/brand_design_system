@@ -1,5 +1,5 @@
 // `dart run brand_design_system:generate --brand <folder> --out <file>
-// [--fail-on-contrast] [--check]`, from the app's root.
+// [--app-name] [--fail-on-contrast] [--check]`, from the app's root.
 import 'package:brand_design_system/generator.dart';
 
 void main(List<String> args) => generateBrand(args);

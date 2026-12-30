@@ -53,6 +53,192 @@ String _nameLoadingLogo(String html, String name, {required String web}) =>
       return other ? match[0]! : name;
     });
 
+/// The files that name the app, each with the edit that puts the brand's names
+/// in it. The text is read as Latin-1, which keeps every other byte.
+const Map<String, String Function(String, Brand, void Function(String))>
+_nameEdits = {
+  'android/app/src/main/AndroidManifest.xml': _nameAndroid,
+  'ios/Runner/Info.plist': _nameIos,
+  'web/index.html': _namePage,
+  'web/manifest.json': _nameManifest,
+};
+
+// The first alternatives, here and below, skip what only looks like a match.
+final _applicationTag = RegExp(
+  r'''<!--[\s\S]*?-->|<application(?=\s)(?:[^>"']|"[^"]*"|'[^']*')*>''',
+);
+
+final _displayName = RegExp(
+  r'<!--[\s\S]*?-->|'
+  r'(<key>\s*CFBundleDisplayName\s*</key>\s*<string>)([^<]*)(?=</string>)',
+);
+
+final _titleOrMeta = RegExp(
+  r'<!--[\s\S]*?-->|<(script|style|svg)\b[\s\S]*?</\1\s*>|'
+  r'(<title\b[^>]*>)([\s\S]*?)(?=</title\s*>)|'
+  r'''<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>''',
+  caseSensitive: false,
+);
+
+final _attribute = RegExp(
+  r'''([^\s"'>/=]+)(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'>]+)''',
+);
+
+final _jsonToken = RegExp(
+  r'[{}[\]]|("(?:[^"\\]|\\.)*")(?:(\s*:\s*)"(?:[^"\\]|\\.)*")?',
+);
+
+final _entity = RegExp(
+  '&(?:#([0-9]{1,6})|#[xX]([0-9a-fA-F]{1,5})|(amp|lt|gt|quot|apos|nbsp));',
+);
+
+/// The text that [markup], read as Latin-1, stands for.
+String _plainText(String markup) => utf8
+    .decode(latin1.encode(markup), allowMalformed: true)
+    .replaceAllMapped(
+      _entity,
+      (match) => switch (match[3]) {
+        'amp' => '&',
+        'lt' => '<',
+        'gt' => '>',
+        'quot' => '"',
+        'apos' => "'",
+        'nbsp' => '\u00A0',
+        _ => String.fromCharCode(
+          match[1] != null
+              ? int.parse(match[1]!)
+              : int.parse(match[2]!, radix: 16),
+        ),
+      },
+    );
+
+/// [text] escaped for XML and HTML, or [old] when it already says the same:
+/// `flutter_native_splash` escapes in its own way when it rewrites a file.
+String _markup(String old, String text) => _plainText(old) == text
+    ? old
+    : latin1.decode(
+        utf8.encode(const HtmlEscape(HtmlEscapeMode.attribute).convert(text)),
+      );
+
+/// [tag] with the value of its attribute [name], if it has one, changed by
+/// [edit].
+String _editAttribute(
+  String tag,
+  String name,
+  String Function(String old) edit,
+) => tag.replaceAllMapped(_attribute, (match) {
+  if (match[1]!.toLowerCase() != name) return match[0]!;
+  final value = match[3]!;
+  final quoted = value.startsWith('"') || value.startsWith("'");
+  final old = quoted ? value.substring(1, value.length - 1) : value;
+  final text = edit(old);
+  return text == old ? match[0]! : '${match[1]}${match[2]}"$text"';
+});
+
+String _nameAndroid(String xml, Brand brand, void Function(String) warn) {
+  // In a label, Android reads \ as an escape and a first @ or ? as a
+  // reference, and Gradle reads ${ as a placeholder.
+  final label = brand.shortName.replaceAllMapped(
+    RegExp(r'\\|^[@?]|\$(?=\{)'),
+    (match) => match[0] == r'$' ? r'\u0024' : '\\${match[0]}',
+  );
+  var found = false;
+  final after = xml.replaceAllMapped(_applicationTag, (match) {
+    final tag = match[0]!;
+    if (tag.startsWith('<!--')) return tag;
+    return _editAttribute(tag, 'android:label', (old) {
+      found = true;
+      final current = _plainText(old);
+      if (!current.startsWith(RegExp('[@?]')) && !current.contains(r'${')) {
+        return _markup(old, label);
+      }
+      warn(
+        'Warning: android/app/src/main/AndroidManifest.xml: android:label is '
+        'the reference $current, which was left alone. Set the name where it '
+        'points to.',
+      );
+      return old;
+    });
+  });
+  if (!found) {
+    warn(
+      'Warning: android/app/src/main/AndroidManifest.xml: <application> has no '
+      "android:label, so the app does not get the brand's name. Add one.",
+    );
+  }
+  return after;
+}
+
+String _nameIos(String plist, Brand brand, void Function(String) warn) {
+  final reference = RegExp(r'\$[({]');
+  // Written, it would also look like the app's own reference to the next run.
+  if (brand.shortName.contains(reference)) {
+    warn(
+      'Warning: ios/Runner/Info.plist: Xcode would read a variable in the name '
+      '${brand.shortName}, so CFBundleDisplayName was left alone.',
+    );
+    return plist;
+  }
+  var found = false;
+  final after = plist.replaceAllMapped(_displayName, (match) {
+    final old = match[2];
+    if (old == null) return match[0]!;
+    found = true;
+    final current = _plainText(old);
+    if (!current.contains(reference)) {
+      return '${match[1]}${_markup(old, brand.shortName)}';
+    }
+    warn(
+      'Warning: ios/Runner/Info.plist: CFBundleDisplayName is the reference '
+      '$current, which was left alone. Set the name where it points to.',
+    );
+    return match[0]!;
+  });
+  if (!found) {
+    warn(
+      'Warning: ios/Runner/Info.plist: no CFBundleDisplayName, so the app does '
+      "not get the brand's name. Add one.",
+    );
+  }
+  return after;
+}
+
+String _namePage(String html, Brand brand, void Function(String) _) {
+  final contents = {
+    'apple-mobile-web-app-title': brand.shortName,
+    'theme-color': '#${hexColor(brand.colors[BrandKey.brand600]!)}',
+  };
+  return html.replaceAllMapped(_titleOrMeta, (match) {
+    final tag = match[0]!;
+    if (match[2] != null) return '${match[2]}${_markup(match[3]!, brand.name)}';
+    if (!tag.toLowerCase().startsWith('<meta')) return tag;
+    String? content;
+    _editAttribute(tag, 'name', (name) {
+      content = contents[name.toLowerCase()];
+      return name;
+    });
+    return content == null
+        ? tag
+        : _editAttribute(tag, 'content', (old) => _markup(old, content!));
+  });
+}
+
+String _nameManifest(String json, Brand brand, void Function(String) _) {
+  final names = {'"name"': brand.name, '"short_name"': brand.shortName};
+  var depth = 0;
+  return json.replaceAllMapped(_jsonToken, (match) {
+    final token = match[0]!;
+    if (token == '{' || token == '[') depth++;
+    if (token == '}' || token == ']') depth--;
+    // Deeper, a shortcut of the app has a name too.
+    final name = depth == 1 && match[2] != null ? names[match[1]] : null;
+    return name == null
+        ? token
+        : '${match[1]}${match[2]}'
+              '${latin1.decode(utf8.encode(jsonEncode(name)))}';
+  });
+}
+
 /// [rgb] as `RRGGBB`.
 String hexColor(int rgb) => rgb.toRadixString(16).padLeft(6, '0').toUpperCase();
 
@@ -157,6 +343,9 @@ String? updateFonts(Brand brand, String pubspec) {
 /// [nativeSplash] on top, and updates the fonts in a `pubspec.yaml` with the
 /// markers, as [updateFonts] does.
 ///
+/// With [appName], it also puts the brand's names, and `brand600` as the theme
+/// color, in the files of [app] that name it on Android, iOS and the web.
+///
 /// Throws a [FileSystemException], before anything is written, when [dir] or
 /// a file the brand names is inside [brandAssetsDir], which this empties, when
 /// one of the two yaml files is the app's own, or when the markers are broken.
@@ -166,6 +355,7 @@ void writeBrandAssets(
   required String app,
   Map<String, Object?> nativeSplash = const {},
   Map<String, Object?> launcherIcons = const {},
+  bool appName = false,
 }) {
   final (:files, :old) = _plan(
     brand,
@@ -173,6 +363,7 @@ void writeBrandAssets(
     app: app,
     nativeSplash: nativeSplash,
     launcherIcons: launcherIcons,
+    appName: appName,
   );
   final out = Directory('$app/$brandAssetsDir');
   if (out.existsSync()) out.deleteSync(recursive: true);
@@ -190,6 +381,8 @@ void writeBrandAssets(
 /// The paths, relative to [app], that [writeBrandAssets] would create, change
 /// or delete, sorted. Empty when the app is up to date. Writes nothing.
 ///
+/// [warn] gets a message for each label that [appName] leaves alone.
+///
 /// Throws a [FileSystemException] when [writeBrandAssets] would.
 List<String> staleBrandAssets(
   Brand brand, {
@@ -197,6 +390,8 @@ List<String> staleBrandAssets(
   required String app,
   Map<String, Object?> nativeSplash = const {},
   Map<String, Object?> launcherIcons = const {},
+  bool appName = false,
+  void Function(String warning)? warn,
 }) {
   final (:files, :old) = _plan(
     brand,
@@ -204,6 +399,8 @@ List<String> staleBrandAssets(
     app: app,
     nativeSplash: nativeSplash,
     launcherIcons: launcherIcons,
+    appName: appName,
+    warn: warn,
   );
   bool upToDate(String path, List<int> bytes) {
     final file = File('$app/$path');
@@ -238,6 +435,8 @@ List<String> staleBrandAssets(
   required String app,
   required Map<String, Object?> nativeSplash,
   required Map<String, Object?> launcherIcons,
+  required bool appName,
+  void Function(String warning)? warn,
 }) {
   final files = <String, List<int>>{};
   final old = <FileSystemEntity>[];
@@ -306,6 +505,17 @@ List<String> staleBrandAssets(
       final before = latin1.decode(index.readAsBytesSync());
       final after = _nameLoadingLogo(before, 'loading_logo$ext', web: web.path);
       if (after != before) files['web/index.html'] = latin1.encode(after);
+    }
+  }
+
+  if (appName) {
+    for (final MapEntry(key: path, value: edit) in _nameEdits.entries) {
+      final file = File('$app/$path');
+      if (!file.existsSync()) continue;
+      // The loading logo may have changed index.html above.
+      final before = latin1.decode(files[path] ?? file.readAsBytesSync());
+      final after = edit(before, brand, warn ?? (_) {});
+      if (after != before) files[path] = latin1.encode(after);
     }
   }
 
