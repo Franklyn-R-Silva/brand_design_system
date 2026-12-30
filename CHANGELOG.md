@@ -20,6 +20,9 @@ run the generator once after updating, or `--check` fails in CI.
   `web/index.html` and `web/manifest.json`, and `brand600` in the page's
   `theme-color`, so the installed app and the page no longer keep the previous
   brand's. Off by default (#59).
+- The generator warns about an `appIcon` that is not square, which
+  `flutter_launcher_icons` stretches, or is smaller than 512x512 (1024x1024 with
+  an `ios/` folder) (#60).
 
 ### Fixes
 

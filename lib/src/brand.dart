@@ -96,7 +96,9 @@ enum BrandKey {
   logoSymbolDark,
 
   /// The launcher icon, a square `.png` relative to the brand folder, as
-  /// `flutter_launcher_icons` needs. Required.
+  /// `flutter_launcher_icons` needs. The generator warns when it is not square
+  /// or is smaller than 512x512 pixels, or 1024x1024 if the app has an `ios/`
+  /// folder. Required.
   appIcon,
 
   /// The foreground of the adaptive icon of Android 8 and newer, a square

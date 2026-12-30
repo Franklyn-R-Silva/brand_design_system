@@ -1,5 +1,6 @@
 // Pure Dart, without dart:ui: the generator runs under `dart run`.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'brand.dart';
 import 'brand_assets.dart';
@@ -92,6 +93,18 @@ void generateBrand(
         'Replace it, or delete it and use favicon.png.',
       );
     }
+    // Apple's store takes a 1024 px icon, Google's a 512 px one.
+    final minIcon = Directory('ios').existsSync() ? 1024 : 512;
+    if (_pngSize(File('$dir/${brand.appIcon}')) case (
+      final width,
+      final height,
+    ) when width != height || width < minIcon) {
+      stderr.writeln(
+        'Warning: ${keys[BrandKey.appIcon]} (${brand.appIcon}): the image is '
+        '${width}x$height. Use a square one of at least ${minIcon}x$minIcon, '
+        'or the launcher icons can be stretched or blurry.',
+      );
+    }
     if (check) {
       Uri uri(String path) => File(path).absolute.uri.normalizePath();
       final stale = [
@@ -146,4 +159,17 @@ void generateBrand(
   stdout.writeln('Wrote brand $dir to $out and $brandAssetsDir/. Next, run:');
   stdout.writeln('  dart run flutter_launcher_icons');
   stdout.writeln('  dart run flutter_native_splash:create');
+}
+
+/// The width and height in the header of [file], or null when it is not a PNG:
+/// `flutter_launcher_icons` decodes by content, so another format may work.
+(int, int)? _pngSize(File file) {
+  final bytes = file.readAsBytesSync();
+  const header = '\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR';
+  if (bytes.length < 24 ||
+      String.fromCharCodes(bytes, 0, header.length) != header) {
+    return null;
+  }
+  final data = ByteData.sublistView(bytes);
+  return (data.getUint32(16), data.getUint32(20));
 }

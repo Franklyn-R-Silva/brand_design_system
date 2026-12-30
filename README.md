@@ -124,7 +124,10 @@ dart run flutter_native_splash:create
 }
 ```
 
-`appIcon` is a square `.png`, as the icon tool needs.
+`appIcon` is a square `.png`, as the icon tool needs, of at least 512x512 pixels,
+or 1024x1024 if the app has an `ios/` folder: the command warns about any other
+size, and still writes the files.
+
 These keys are optional:
 
 | Key | What it is | Default |
