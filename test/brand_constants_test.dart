@@ -276,6 +276,206 @@ void main() {
       expect(exitCode, 0);
     });
 
+    group('--app-name', () {
+      const manifest = 'android/app/src/main/AndroidManifest.xml';
+      const plist = 'ios/Runner/Info.plist';
+      const page = 'web/index.html';
+      const webManifest = 'web/manifest.json';
+
+      void write(String path, String text) => File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+      String read(String path) => File(path).readAsStringSync();
+
+      void writeNames(String name, String shortName) {
+        writeBrand(accent: '#00695C', brand600: '#A84F00');
+        final file = File('brand.json');
+        final json =
+            jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+        file.writeAsStringSync(
+          jsonEncode({...json, 'name': name, 'shortName': shortName}),
+        );
+      }
+
+      // Each %s is what the option changes.
+      String fill(String text, List<String> values) {
+        final left = [...values];
+        return text.replaceAllMapped('%s', (_) => left.removeAt(0));
+      }
+
+      const files = {
+        manifest: r'''
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- <application android:label="Old"> -->
+    <application
+        tools:replace="android:label"
+        android:label=%s
+        android:name="${applicationName}">
+        <activity android:label="Old" />
+    </application>
+</manifest>
+''',
+        plist: '''
+<dict>
+	<!-- <key>CFBundleDisplayName</key><string>Old</string> -->
+	<key>CFBundleDisplayName</key>
+	<string>%s</string>
+	<key>CFBundleName</key>
+	<string>old</string>
+</dict>
+''',
+        page: '''
+<!-- <title>Old</title> ção -->
+<meta name="description" content="Old">
+<meta name="apple-mobile-web-app-title" content=%s>
+<meta content=%s name='theme-color' media="(prefers-color-scheme: light)">
+<META NAME=theme-color CONTENT=%s>
+<title>%s</title>
+<script>const a = '<title>Old</title>';</script>
+<svg><title>Old</title></svg>
+''',
+        webManifest: '''
+{
+  "short_name": %s,
+  "icons": [{"name": "Old"}],
+  "shortcuts": [{"name": "Old", "short_name": "Old"}],
+  "name" : %s,
+  "description": "\\"name\\": {"
+}
+''',
+      };
+
+      void writeOld() {
+        write(manifest, fill(files[manifest]!, ["'Old'"]));
+        write(plist, fill(files[plist]!, ['Old']));
+        write(page, fill(files[page]!, ['"Old"', '"#000"', '#000', 'Old']));
+        write(webManifest, fill(files[webManifest]!, ['"Old"', '"Old \\" }"']));
+      }
+
+      test('names the app, escaped, and nothing else', () {
+        writeNames(r'Pão & "Co" <$1>', r'@A\B & "C" $d');
+        writeOld();
+        final before = snapshot();
+
+        runGenerate();
+        for (final path in files.keys) {
+          expect(read(path), before['./$path']);
+        }
+        expect(check(), isEmpty);
+        expect(check(['--app-name']), files.keys);
+
+        runGenerate(['--app-name']);
+
+        expect(err.lines.where((e) => e.startsWith('Warning')), isEmpty);
+        const short = r'@A\B &amp; &quot;C&quot; $d';
+        const long = r'Pão &amp; &quot;Co&quot; &lt;$1&gt;';
+        expect(
+          read(manifest),
+          fill(files[manifest]!, [r'"\@A\\B &amp; &quot;C&quot; $d"']),
+        );
+        expect(read(plist), fill(files[plist]!, [short]));
+        expect(
+          read(page),
+          fill(files[page]!, ['"$short"', '"#A84F00"', '"#A84F00"', long]),
+        );
+        expect(
+          read(webManifest),
+          fill(files[webManifest]!, [
+            r'"@A\\B & \"C\" $d"',
+            r'"Pão & \"Co\" <$1>"',
+          ]),
+        );
+        expect(check(['--app-name']), isEmpty);
+        expect(exitCode, 0);
+      });
+
+      test('--check accepts the escapes of flutter_native_splash', () {
+        writeNames('A\u00A0> "B" & é', "L's");
+        writeOld();
+        write(plist, fill(files[plist]!, ['L&#39;s']));
+        write(
+          page,
+          fill(files[page]!, [
+            '"L&#x27;s"',
+            '"#A84F00"',
+            '"#A84F00"',
+            'A&nbsp;&gt; "B" &amp; é',
+          ]),
+        );
+        runGenerate();
+
+        expect(check(['--app-name']), [manifest, webManifest]);
+      });
+
+      for (final (label, displayName) in [
+        ('@string/app_name', r'$(APP_NAME)'),
+        (r'${appName}', r'${APP_NAME}'),
+      ]) {
+        test('warns about $label and $displayName, and leaves them', () {
+          writeNames('Lumen Bakery', 'Lumen');
+          write(manifest, fill(files[manifest]!, ['"$label"']));
+          write(plist, fill(files[plist]!, [displayName]));
+          final warnings = [
+            allOf(startsWith('Warning: $manifest: '), contains(label)),
+            allOf(startsWith('Warning: $plist: '), contains(displayName)),
+          ];
+
+          runGenerate(['--app-name']);
+
+          expect(err.lines, warnings);
+          expect(read(manifest), contains('"$label"'));
+          expect(read(plist), contains('<string>$displayName</string>'));
+          expect(check(['--app-name']), isEmpty);
+          expect(err.lines, warnings);
+          expect(exitCode, 0);
+        });
+      }
+
+      for (final name in [r'Lumen ${d}', r'Lumen $(d)']) {
+        test('does not write $name where Xcode would read a variable', () {
+          writeNames('Lumen Bakery', name);
+          writeOld();
+
+          runGenerate(['--app-name']);
+
+          expect(err.lines, [
+            allOf(startsWith('Warning: $plist: '), contains(name)),
+          ]);
+          expect(read(plist), fill(files[plist]!, ['Old']));
+          expect(
+            read(manifest),
+            fill(files[manifest]!, ['"${name.replaceAll(r'${', r'\u0024{')}"']),
+          );
+        });
+      }
+
+      test('warns about a missing label', () {
+        writeNames('Lumen Bakery', 'Lumen');
+        write(manifest, '<manifest><application /></manifest>');
+        write(plist, '<dict></dict>');
+
+        runGenerate(['--app-name']);
+
+        expect(err.lines, [
+          contains('no android:label'),
+          contains('no CFBundleDisplayName'),
+        ]);
+        expect(exitCode, 0);
+      });
+
+      test('changes the loading logo of index.html in the same run', () {
+        writeNames('Lumen Bakery', 'Lumen');
+        write(page, '<title>Old</title><img src="loading_logo.svg">');
+
+        runGenerate(['--app-name']);
+
+        expect(
+          read(page),
+          '<title>Lumen Bakery</title><img src="loading_logo.png">',
+        );
+      });
+    });
+
     test('--check ignores CRLF only in the text files it writes', () {
       writeBrand();
       File('icon.png').writeAsStringSync('a\nb');

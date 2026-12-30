@@ -37,13 +37,15 @@ void generateBrand(
   final out = option('--out');
   final failOnContrast = rest.remove('--fail-on-contrast');
   final check = rest.remove('--check');
+  final appName = rest.remove('--app-name');
   // A mistyped flag must not pass as a run without it.
   if (rest.isNotEmpty) stderr.writeln('Unknown argument: ${rest.first}');
   // Only a .dart file, so a mistyped --out can't overwrite a brand file.
   if (rest.isNotEmpty || dir == null || out == null || !out.endsWith('.dart')) {
     stderr.writeln(
       'Usage: dart run brand_design_system:generate (or your script) '
-      '--brand <folder> --out <file.dart> [--fail-on-contrast] [--check]',
+      '--brand <folder> --out <file.dart> [--app-name] [--fail-on-contrast] '
+      '[--check]',
     );
     exitCode = 64;
     return;
@@ -79,6 +81,8 @@ void generateBrand(
       app: '.',
       nativeSplash: nativeSplash,
       launcherIcons: launcherIcons,
+      appName: appName,
+      warn: stderr.writeln,
     );
     // An .ico needs resizing, which this package has no dependency for.
     if (File('web/favicon.ico').existsSync()) {
@@ -120,6 +124,7 @@ void generateBrand(
       app: '.',
       nativeSplash: nativeSplash,
       launcherIcons: launcherIcons,
+      appName: appName,
     );
     file
       // Again: a folder of --out inside assets/brand/ was just emptied.
