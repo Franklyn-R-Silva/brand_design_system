@@ -1146,6 +1146,10 @@ void main() {
     });
   });
 
+  test('the brand in example/ is valid', () {
+    expect(Brand.load('example/brands/quillmoor').id, 'quillmoor');
+  });
+
   test('load rejects a file that is not a JSON object', () {
     File('${dir.path}/brand.json').writeAsStringSync('[]');
     expect(() => Brand.load(dir.path), throwsFormatException);

@@ -18,6 +18,8 @@ becomes the app's colors, theme, logo and fonts, chosen at build time.**
 [Live demo](https://franklyn-r-silva.github.io/brand_design_system/) ·
 [Generate the brand](#generate-the-brand) ·
 [Use it in the app](#use-the-brand-in-the-app) ·
+[Switch brands](#switch-brands) ·
+[Recipes](#recipes) ·
 [Design tokens](#take-the-colors-from-design-tokens)
 
 ## What it does
@@ -66,22 +68,51 @@ catalog built for the web.
 
 ## Generate the brand
 
-From your app's root, add the package and the two tools it configures.
-Keep the versions: without them, pub may pick releases too old for these commands.
+From your app's root:
 
-```sh
-flutter pub add brand_design_system \
-  "dev:flutter_launcher_icons:^0.14.4" \
-  "dev:flutter_native_splash:^2.4.0"
-```
+1. Add the package and the two tools it configures. Keep the versions: without
+   them, pub may pick releases too old for these commands.
 
-Create a [brand folder](#the-brand-file), such as `brands/lumen`, and run:
+   ```sh
+   flutter pub add brand_design_system \
+     "dev:flutter_launcher_icons:^0.14.4" \
+     "dev:flutter_native_splash:^2.4.0"
+   ```
 
-```sh
-dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart
-dart run flutter_launcher_icons
-dart run flutter_native_splash:create
-```
+2. Create a [brand folder](#the-brand-file), such as `brands/lumen`. To start
+   from a complete one, copy the fictional
+   [`example/brands/quillmoor`](https://github.com/Franklyn-R-Silva/brand_design_system/tree/main/example/brands/quillmoor),
+   which only lacks fonts, and use its path below. It gets one
+   [contrast warning](#check-the-contrast), for its light `navigationActive`.
+
+3. In the `flutter:` section of `pubspec.yaml`, add these comments, which the
+   command fills with the brand's [images](#declare-the-images) and
+   [fonts](#register-the-fonts). If the section already has `assets:` or
+   `fonts:`, put the comments under it instead of repeating the key. Flutter
+   rejects an empty `fonts:`, so do not run `flutter pub get` before step 4.
+
+   ```yaml
+   flutter:
+     assets:
+       # BEGIN brand_design_system assets
+       # END brand_design_system assets
+     fonts:
+       # BEGIN brand_design_system fonts
+       # END brand_design_system fonts
+   ```
+
+4. Run the three commands. The `&&` matters: if the brand has an error, the two
+   tools do not run with the previous brand's files. Windows PowerShell 5.1 does
+   not have it: use PowerShell 7 or Git Bash.
+
+   ```sh
+   dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart &&
+     dart run flutter_launcher_icons &&
+     dart run flutter_native_splash:create
+   ```
+
+5. [Use the brand in the app](#use-the-brand-in-the-app). For the next brand, see
+   [Switch brands](#switch-brands).
 
 <p align="center">
   <img
@@ -479,10 +510,13 @@ and writes nothing.
 ## Use the brand in the app
 
 Five optional helpers build on the generated `AppBrand`. An app can keep its
-own theme and use only the constants.
+own theme and use only the constants. This is a complete `lib/main.dart`:
 
 ```dart
 import 'package:brand_design_system/brand_design_system.dart';
+import 'package:flutter/material.dart';
+
+import 'app_brand.dart';
 
 const brandColors = BrandColors(
   brand50: AppBrand.brand50,
@@ -526,25 +560,27 @@ final brandText = BrandTheme.textTheme(
   bodyFontWeights: AppBrand.bodyFontWeights,
 );
 
-MaterialApp(
-  title: AppBrand.name,
-  theme: BrandTheme.light(
-    brandColors,
-    textTheme: brandText,
-    scales: brandScales,
-  ),
-  darkTheme: BrandTheme.dark(
-    brandColors,
-    textTheme: brandText,
-    scales: brandScales,
-  ),
-  home: const Scaffold(
-    body: Center(
-      child: BrandLogo(
-        light: AppBrand.logoLight,
-        dark: AppBrand.logoDark,
-        height: 48,
-        semanticLabel: AppBrand.name,
+void main() => runApp(
+  MaterialApp(
+    title: AppBrand.name,
+    theme: BrandTheme.light(
+      brandColors,
+      textTheme: brandText,
+      scales: brandScales,
+    ),
+    darkTheme: BrandTheme.dark(
+      brandColors,
+      textTheme: brandText,
+      scales: brandScales,
+    ),
+    home: const Scaffold(
+      body: Center(
+        child: BrandLogo(
+          light: AppBrand.logoLight,
+          dark: AppBrand.logoDark,
+          height: 48,
+          semanticLabel: AppBrand.name,
+        ),
       ),
     ),
   ),
@@ -606,6 +642,18 @@ MaterialApp(
   )
   ```
 
+- `titleFontFamily` and `bodyFontFamily` are `BrandTitle` and `BrandBody` even
+  for a brand without fonts. If the app has a font of its own for that case,
+  check the weights, not the name:
+
+  ```dart
+  TextStyle(
+    fontFamily: AppBrand.titleFontWeights.isEmpty
+        ? 'AppFont'
+        : AppBrand.titleFontFamily,
+  )
+  ```
+
 - `BrandColors` is a `ThemeExtension`, so widgets read the whole scale with
   `Theme.of(context).extension<BrandColors>()!.brand200`. Both themes carry it;
   in your own theme, add it to `ThemeData(extensions: [brandColors])`. Its last
@@ -618,6 +666,164 @@ MaterialApp(
   their shapes and elevations.
 - `BrandLogo` follows the brightness of the current `Theme`. A path that ends in
   `.svg` is drawn as SVG, any other as a raster image.
+
+## Switch brands
+
+Each brand has its own folder in `brands/`, outside the app's assets, and the app
+holds one brand at a time. To switch, run the same three commands with the other
+folder:
+
+```sh
+dart run brand_design_system:generate --brand brands/quillmoor --out lib/app_brand.dart &&
+  dart run flutter_launcher_icons &&
+  dart run flutter_native_splash:create
+```
+
+- To switch the app's name too, add [`--app-name`](#name-the-app-after-the-brand)
+  to the first command, from then on in every run and in `--check`: a run without
+  it keeps the name of the previous brand.
+- If the app has the script of the [recipes](#recipes), run it in place of the
+  first command, which does not know the script's settings and data.
+
+Then build the app again: icons, splash screens and names do not change with a
+hot reload. These files change:
+
+| Command | Files |
+|---|---|
+| `generate` | `lib/app_brand.dart`, `assets/brand/`, the marked lines of `pubspec.yaml`, `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`, `web/loading_logo.<ext>` and its name in `web/index.html`, and `web/icons/apple-touch-icon.png` if there is one |
+| `generate`, with `--app-name` | Also the names in `AndroidManifest.xml`, `Info.plist`, `web/index.html` and `web/manifest.json`, and the `theme-color` of `web/index.html` |
+| `flutter_launcher_icons` | The launcher icons in `android/` and `ios/`, `web/favicon.png`, `web/icons/` and the icons and colors of `web/manifest.json` |
+| `flutter_native_splash:create` | The splash images, colors and styles in `android/`, `ios/` and `web/` |
+
+What to commit:
+
+- **Always:** the brand folders, and the script if you [use one](#recipes).
+- **If the repository keeps one brand applied:** also everything in the table and
+  what the script writes, in one commit, new and deleted files included, so the
+  app builds right after a clone and
+  [`--check`](#check-the-generated-files-in-ci) passes.
+- **If CI builds every brand:** run the three commands before each
+  `flutter build`, and do not commit the result of a switch.
+
+The command does not change what makes each brand a separate app in the stores:
+the application ID, the bundle identifier, the signing and services such as
+Firebase.
+
+## Recipes
+
+These need a script of the app, `tool/apply_brand.dart`, which has all of them.
+Keep the parts you use:
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:brand_design_system/generator.dart';
+
+// The app's own data in brand.json.
+const keys = BrandKeyMap(ignoredKeys: {'supportEmail'});
+
+void main(List<String> args) {
+  if (args.isEmpty) {
+    stderr.writeln('Usage: dart run tool/apply_brand.dart <brand folder>');
+    exitCode = 64;
+    return;
+  }
+  // Such as: brands/quillmoor --check
+  final [dir, ...options] = args;
+  final splashDark = '$dir/splash_dark.png';
+  final Brand brand;
+  final String email;
+  try {
+    brand = Brand.load(dir, keys: keys);
+    // The package does not check the script's own files and keys.
+    if (!File(splashDark).existsSync()) {
+      throw BrandException('image_dark', 'file not found: $splashDark');
+    }
+    final file = File('$dir/${keys.fileName}');
+    final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    final value = json['supportEmail'];
+    if (value is! String || value.isEmpty) {
+      throw const BrandException('supportEmail', 'required');
+    }
+    email = value;
+  } on Exception catch (e) {
+    stderr.writeln('Brand $dir: $e');
+    exitCode = 1;
+    return;
+  }
+  String color(BrandKey key) =>
+      '#${brand.colors[key]!.toRadixString(16).padLeft(6, '0')}';
+
+  generateBrand(
+    ['--brand', dir, '--out', 'lib/app_brand.dart', ...options],
+    keys: keys,
+    // A dark splash image.
+    nativeSplash: {
+      'image_dark': splashDark,
+      if (brand.splashImageAndroid12 != null)
+        'android_12': {'image_dark': splashDark},
+    },
+    // The colors of web/manifest.json.
+    launcherIcons: {
+      'web': {
+        'background_color': color(BrandKey.splashBackground),
+        'theme_color': color(BrandKey.navigationBackground),
+      },
+    },
+  );
+  if (exitCode != 0 || options.contains('--check')) return;
+
+  // The app's own data, as Dart.
+  final literal = jsonEncode(email).replaceAll(r'$', r'\$');
+  File('lib/brand_data.dart')
+      .writeAsStringSync('const String supportEmail = $literal;\n');
+}
+```
+
+It takes the place of the first command, with the same options, such as
+`--app-name`:
+
+```sh
+dart run tool/apply_brand.dart brands/quillmoor &&
+  dart run flutter_launcher_icons &&
+  dart run flutter_native_splash:create
+```
+
+In CI, run it with `--check` too: the command's own `--check` does not know these
+settings and keys, and fails.
+
+- **A dark splash image.** `splashImage` is one image for both modes. The script
+  adds a second one for dark mode, `splash_dark.png`, that every brand folder
+  must then have. `flutter_native_splash` reads it from there, so it does not go
+  into `assets/brand/`. If the brand has a `splashImageAndroid12`, the script uses
+  the same file on Android 12 and newer, which crop it to a circle: make it
+  1152x1152, with the content inside a 768-pixel circle. Without that key, they
+  show the launcher icon in both modes.
+- **The colors of `web/manifest.json`.** Both are `brand600` by default, and
+  `flutter_launcher_icons` writes them. `background_color` fills the screen while
+  an installed web app opens, so the splash background fits better there. A
+  `theme-color` in `web/index.html` wins over `theme_color` once the page is open,
+  and `--app-name` sets it to `brand600`: with both, leave `theme_color` out.
+- **A maskable icon.** `flutter_launcher_icons` also uses `appIcon` for the
+  maskable icons of the web, which Android crops, down to a centered circle of
+  80% of the width. If your icon is transparent or has something outside that
+  circle, keep a version for it in the brand folder, in both sizes, and copy it
+  after the tool, which writes these files on every run:
+
+  ```sh
+  dart run tool/apply_brand.dart brands/lumen &&
+    dart run flutter_launcher_icons &&
+    cp brands/lumen/maskable-192.png web/icons/Icon-maskable-192.png &&
+    cp brands/lumen/maskable-512.png web/icons/Icon-maskable-512.png &&
+    dart run flutter_native_splash:create
+  ```
+
+- **Your own data.** Add the key to every `brand.json`, such as
+  `"supportEmail": "help@quillmoor.example"`, and to `ignoredKeys`, or the
+  command fails on an unknown key. The script stops at a brand without it, and
+  writes it to `lib/brand_data.dart`, which `--check` does not compare. An
+  editor still underlines the key if the file has the `$schema` line.
 
 ## Contributing
 

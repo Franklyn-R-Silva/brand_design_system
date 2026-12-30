@@ -13,6 +13,10 @@ redrawn with that brand's `BrandTheme`, `BrandColors`, `BrandScales` and
 - [`lib/brands.dart`](lib/brands.dart): the brands. An app ships one brand and
   gets these values from the generated `AppBrand`; the catalog compares
   several, so it lists them by hand.
+- [`brands/quillmoor`](brands/quillmoor): the brand folder of Quillmoor Books,
+  to copy into your app and pass to the generator. It has every image and no
+  fonts. `splash_dark.png` is only for the
+  [dark splash recipe](https://github.com/Franklyn-R-Silva/brand_design_system#recipes).
 - [`lib/brand_addon.dart`](lib/brand_addon.dart): the addon that switches them.
 - [`lib/use_cases.dart`](lib/use_cases.dart): the components.
 

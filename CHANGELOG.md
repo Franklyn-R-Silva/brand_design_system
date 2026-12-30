@@ -49,6 +49,13 @@ run the generator once after updating, or `--check` fails in CI.
   there, by file or by folder. When you paste the block, remove your other lines
   for `assets/brand/`: the next brand may not have those files (#56).
 
+### Documentation
+
+- The README has a numbered start, a complete `lib/main.dart`, a "Switch brands"
+  section and recipes for a dark splash image, the colors of the web manifest, a
+  maskable icon and the app's own data. `example/brands/quillmoor` is a complete
+  fictional brand to copy, without fonts (#62).
+
 ## 0.3.0
 
 A valid `brand.json` from 0.2.0 is read the same. The generated files change, so

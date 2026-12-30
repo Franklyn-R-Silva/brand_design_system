@@ -24,3 +24,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logos/
+    - brands/quillmoor/logos/light.svg
+    - brands/quillmoor/logos/dark.svg
