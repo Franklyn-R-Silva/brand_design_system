@@ -146,9 +146,6 @@ These keys are optional:
 | `tokens` | The file the colors [come from](#take-the-colors-from-design-tokens) | None |
 | `fonts`, `spacing`, `radius`, `elevation` | See below | No fonts, and the steps below |
 
-`company` is not in the generated class; a script can read it with
-[`Brand.load`](#use-a-brand-file-you-already-have).
-
 `fonts` has one family for titles and one for body text. Each file has a
 `weight`, from 100 to 900 in hundreds (400 by default), and may be `italic`. A
 family cannot have two files of the same weight and style, and needs at least
@@ -298,11 +295,11 @@ The command:
   The Android and iOS icons are on only if the app has an `android/` or `ios/`
   folder. If the app already has its own version of one of these files, the
   command refuses to run;
-- writes the `--out` file with one class, `AppBrand`: the brand's `id`, `name`
-  and `shortName` (`name` when the file has none) as `const String`s, every
-  color as a `const Color`, the text color that reads on each, black or white
-  (`onBrand50`, `onAccent`, `onNavigationActive` and so on), every step of the
-  three scales as a `const double` (`spacingSmall`, `radiusMedium`,
+- writes the `--out` file with one class, `AppBrand`: the brand's `id`, `name`,
+  `shortName` and `company` (`name` when the file has none) as `const String`s,
+  every color as a `const Color`, the text color that reads on each, black or
+  white (`onBrand50`, `onAccent`, `onNavigationActive` and so on), every step of
+  the three scales as a `const double` (`spacingSmall`, `radiusMedium`,
   `elevationLevel1`), the paths of the logos, the icon and the fonts in
   `assets/brand/` as `const String`s, and the name and upright weights of the
   two font families, so `const` widgets stay `const`. Every run overwrites this

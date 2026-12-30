@@ -12,6 +12,7 @@ run the generator once after updating, or `--check` fails in CI.
 - New optional keys for the symbol of the logo alone, also in `AppBrand`:
   `logoSymbol`, which defaults to none, and `logoSymbolDark`, which defaults to
   `logoSymbol` (#57).
+- `AppBrand.company`, the company's name, which defaults to `name` (#58).
 - `BrandTheme.light` and `BrandTheme.dark` take `navigationColors: true`, which
   gives `NavigationBar`, `NavigationRail` and `NavigationDrawer` the brand's
   navigation colors. Off by default (#52).
