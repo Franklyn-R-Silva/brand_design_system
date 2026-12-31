@@ -709,6 +709,23 @@ void main() => runApp(
 - `BrandLogo` follows the brightness of the current `Theme`. A path that ends in
   `.svg` is drawn as SVG, any other as a raster image.
 
+### Give the rules to an AI agent
+
+The package ships a [skill](skills/brand-design-system-widgets/SKILL.md) that tells
+an AI coding agent to take the colors, spacing, fonts and logos from the brand, not
+to write them in the widget. With Dart 3.10 or newer, run this from the app's root,
+and again after each update of the package:
+
+```sh
+dart run skills@ get --package brand_design_system --all
+```
+
+It installs the skill for each agent whose folder the app already has, such as
+`.claude/` for Claude Code and `.agents/` for Codex. To choose the agent, add
+`--agent claude` or `--agent codex`. If the command is not available, copy the text
+of the file, without the lines between the two `---`, into the app's `AGENTS.md` or
+`CLAUDE.md`.
+
 ## Switch brands
 
 Each brand has its own folder in `brands/`, outside the app's assets. With

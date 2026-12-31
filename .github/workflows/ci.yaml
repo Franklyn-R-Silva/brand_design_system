@@ -55,6 +55,14 @@ jobs:
           git --no-pager diff
           flutter pub publish --dry-run
 
+      # Not a dev dependency: skills_lint needs a newer Dart than the oldest one
+      # the package supports, and would break the min Flutter job.
+      - name: Lint the agent skill
+        run: |
+          dart pub global activate skills_lint ^0.5.5
+          dart pub global run skills_lint --skills-directory skills \
+            --published-skill-name --pub-archive-includes-skill
+
   test:
     name: test (${{ matrix.channel }})
     runs-on: ubuntu-latest

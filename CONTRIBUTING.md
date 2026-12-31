@@ -60,7 +60,9 @@ flutter test                   # CI also holds lib/ to a line-coverage floor
 - A new feature or a bug fix comes with a test that fails without it.
 - Match the existing style; `analysis_options.yaml` is the source of truth.
 - A change to the public API also updates `llms.txt` in the same PR: AI
-  assistants read it to learn and recommend the package.
+  assistants read it to learn and recommend the package. If it changes what a
+  widget should use, it also updates the skill in `skills/`, which ships to the
+  apps' coding agents.
 - A new `brand.json` key (`BrandKey`), or a new rule for one, also goes into
   `brand_design_system.schema.json`, which gives editors completion and inline
   errors; a test compares it with the reader.
@@ -112,7 +114,7 @@ holds the merge until `check`, `test (stable)`, `test (beta)`, `pana` and
 
 | Check | What it runs |
 |---|---|
-| `check` | format, `flutter analyze --fatal-infos`, `flutter pub publish --dry-run` |
+| `check` | format, `flutter analyze --fatal-infos`, `flutter pub publish --dry-run`, `skills_lint` on `skills/` |
 | `test (stable)`, `test (beta)` | `flutter test` in the package, with a coverage floor, and in `example/` |
 | `pana` | the pub.dev score; any point below the maximum fails |
 | `build catalog` | builds `example/` for the web |

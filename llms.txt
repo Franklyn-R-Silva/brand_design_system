@@ -23,6 +23,7 @@ The example app is a Widgetbook catalog (Widgetbook is a dependency of `example/
 ## Docs
 
 - [README](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/README.md): What the package does, with a diagram of the flow
+- [Agent skill](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/skills/brand-design-system-widgets/SKILL.md): The rules for an agent that writes widgets in an app that uses the package; `dart run skills@ get --package brand_design_system --all` installs them
 - [Example app](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/example/lib/use_cases.dart): The catalog's components, which take their colors and scales from the theme
 - [Example brand](https://raw.githubusercontent.com/Franklyn-R-Silva/brand_design_system/main/example/brands/quillmoor/brand.json): A complete brand folder to copy, without fonts
 
