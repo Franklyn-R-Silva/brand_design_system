@@ -25,7 +25,7 @@
     "id": {
       "type": "string",
       "pattern": "\\S",
-      "description": "A short identifier, such as `acme`."
+      "description": "A short identifier, such as `acme`. With `--brands`, also the name of the brand's flavor: letters, digits and `_`, starting with a letter but not with `test`."
     },
     "name": {
       "type": "string",
@@ -43,7 +43,7 @@
     "applicationId": {
       "type": ["string", "null"],
       "pattern": "^\\s*([a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+)?\\s*$",
-      "description": "The app's ID on Android, such as `com.example.acme`, which `--app-id` writes in the app. Two or more parts of letters, digits and `_` that start with a letter. Defaults to none."
+      "description": "The app's ID on Android, such as `com.example.acme`, which `--app-id` and `--brands` write in the app, and need. Two or more parts of letters, digits and `_` that start with a letter. Defaults to none."
     },
     "bundleId": {
       "type": ["string", "null"],

@@ -130,9 +130,11 @@ void main() {
       exitCode = 0;
     });
 
-    void runGenerate([List<String> flags = const []]) => IOOverrides.runZoned(
-      () =>
-          generate.main(['--brand', '.', '--out', 'app_brand.dart', ...flags]),
+    void runGenerate([
+      List<String> flags = const [],
+      List<String> source = const ['--brand', '.'],
+    ]) => IOOverrides.runZoned(
+      () => generate.main([...source, '--out', 'app_brand.dart', ...flags]),
       stdout: () => out,
       stderr: () => err,
     );
@@ -239,11 +241,14 @@ void main() {
     };
 
     // Runs --check, which must write nothing, and returns the stale paths.
-    List<String> check([List<String> flags = const []]) {
+    List<String> check([
+      List<String> flags = const [],
+      List<String> source = const ['--brand', '.'],
+    ]) {
       final before = snapshot();
       err.lines.clear();
       exitCode = 0;
-      runGenerate(['--check', ...flags]);
+      runGenerate(['--check', ...flags], source);
       expect(snapshot(), before);
       return [
         for (final line in err.lines)
@@ -954,6 +959,526 @@ android {
       expect(pubspec.readAsStringSync(), contains('assets/brand/img/dark.png'));
       expect(check(), isEmpty);
       expect(exitCode, 0);
+    });
+
+    group('--brands', () {
+      const gradle = 'android/app/build.gradle.kts';
+      const manifest = 'android/app/src/main/AndroidManifest.xml';
+
+      void write(String path, String text) => File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+      String read(String path) => File(path).readAsStringSync();
+
+      // A brand in brands/[folder], which differs from Lumen in [changes]. Each
+      // of its files has the name of the folder.
+      void writeFlavor(
+        String folder, [
+        Map<String, Object?> changes = const {},
+      ]) {
+        writeBrand(fonts: false, accent: '#00695C', brand600: '#A84F00');
+        final json = jsonDecode(read('brand.json')) as Map<String, Object?>
+          ..['applicationId'] = 'com.example.$folder'
+          ..addAll(changes);
+        write('brands/$folder/brand.json', jsonEncode(json));
+        for (final path in [
+          r'logos/light $1.png',
+          'logos/dark.png',
+          'logos/symbol.svg',
+          'icon.png',
+          'splash.png',
+          'fonts/A.ttf',
+        ]) {
+          write('brands/$folder/$path', folder);
+        }
+      }
+
+      String pubspec(String flutter) =>
+          'name: app\nenvironment:\n  sdk: ^3.8.0\n'
+          'dependencies:\n  flutter:\n    sdk: flutter\n'
+          'dev_dependencies:\n  flutter_test:\n    sdk: flutter\n'
+          'flutter:\n$flutter';
+      const pubspecMarkers =
+          '  assets:\n'
+          '    # BEGIN brand_design_system assets\n'
+          '    # END brand_design_system assets\n';
+
+      // Two brands and an app ready for them.
+      setUp(() {
+        writeFlavor('lumen');
+        writeFlavor('moor', {
+          'id': 'quill_moor',
+          'name': 'Quillmoor Books',
+          'shortName': r'Quill\moor & ${co}',
+          'brand600': '#147245',
+          'logoSymbol': null,
+          'splashImage': 'splash.png',
+          'radius': {'medium': 4},
+        });
+        write(
+          'pubspec.yaml',
+          pubspec('  default-flavor: lumen\n$pubspecMarkers'),
+        );
+        write(
+          gradle,
+          'android {\n'
+          '    // BEGIN brand_design_system flavors\n'
+          '    // END brand_design_system flavors\n'
+          '}\n',
+        );
+        write(manifest, r'<application android:label="${appName}">');
+      });
+
+      const source = ['--brands', 'brands'];
+      void run([List<String> flags = const []]) => runGenerate(flags, source);
+
+      test('writes one flavor for each brand', () {
+        Directory('ios').createSync();
+        write('web/loading_logo.png', 'kept');
+
+        run();
+
+        expect(err.lines, isEmpty);
+        expect(exitCode, 0);
+        expect(read(gradle), r'''
+android {
+    // BEGIN brand_design_system flavors
+    flavorDimensions += "brand"
+    productFlavors {
+        create("lumen") {
+            dimension = "brand"
+            applicationId = "com.example.lumen"
+            manifestPlaceholders["appName"] = "Lumen's \"\$1\""
+        }
+        create("quill_moor") {
+            dimension = "brand"
+            applicationId = "com.example.moor"
+            manifestPlaceholders["appName"] = "Quill\\\\moor & \\u0024{co}"
+        }
+    }
+    // END brand_design_system flavors
+}
+''');
+        expect(
+          read('pubspec.yaml'),
+          contains(r'''
+    - path: "assets/brand/lumen/icon.png"
+      flavors: ["lumen"]
+    - path: "assets/brand/quill_moor/logos/light $1.png"
+      flavors: ["quill_moor"]
+'''),
+        );
+        expect(read('assets/brand/quill_moor/icon.png'), 'moor');
+        expect(File('assets/brand/quill_moor/splash.png').existsSync(), isTrue);
+        expect(
+          read('flutter_launcher_icons-quill_moor.yaml'),
+          endsWith('''
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/brand/quill_moor/icon.png"
+  adaptive_icon_foreground: "assets/brand/quill_moor/icon.png"
+  adaptive_icon_background: "#FFF4E5"
+'''),
+        );
+        expect(
+          read('flutter_native_splash-quill_moor.yaml'),
+          endsWith('''
+flutter_native_splash:
+  ios: false
+  web: false
+  color: "#FFFFFF"
+  image: "assets/brand/quill_moor/splash.png"
+  color_dark: "#1A120B"
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A120B"
+'''),
+        );
+        expect(read('web/loading_logo.png'), 'kept');
+        expect(out.lines.join('\n'), isNot(contains('paste')));
+        expect(out.lines.first, contains('brands (lumen, quill_moor) to '));
+        expect(out.lines.last, endsWith('--all-flavors'));
+
+        expect(check(const [], source), isEmpty);
+        expect(out.lines.last, endsWith('up to date: lumen, quill_moor.'));
+        expect(exitCode, 0);
+      });
+
+      // The real bundle: what each build has, and that AppBrand is const.
+      test('a build has the values and the images of its flavor only', () {
+        run();
+        write('lib/app_brand.dart', read('app_brand.dart'));
+        write('test/app_test.dart', r'''
+import 'package:app/app_brand.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('prints', (tester) async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final icon = await rootBundle.loadString(AppBrand.appIcon);
+    const values = [
+      AppBrand.id, AppBrand.name, AppBrand.shortName, AppBrand.brand600,
+      AppBrand.radiusMedium, AppBrand.logoSymbol,
+    ];
+    print('values: $values $icon');
+    print('assets: ${manifest.listAssets()..sort()}');
+  });
+}
+''');
+        final root = Platform.environment['FLUTTER_ROOT'];
+        String flutterTest([List<String> flags = const []]) {
+          final result = Process.runSync(
+            root == null ? 'flutter' : '$root/bin/flutter',
+            ['test', ...flags],
+            runInShell: Platform.isWindows,
+          );
+          return '${result.stdout}${result.stderr}';
+        }
+
+        final moor = flutterTest(['--flavor', 'quill_moor']);
+        expect(
+          moor,
+          allOf(
+            contains(
+              r'values: [quill_moor, Quillmoor Books, Quill\moor & ${co}, ',
+            ),
+            contains(', 4.0, null] moor'),
+            contains(
+              'assets: [assets/brand/quill_moor/icon.png, '
+              'assets/brand/quill_moor/logos/dark.png, '
+              r'assets/brand/quill_moor/logos/light $1.png]',
+            ),
+          ),
+        );
+        // The default-flavor of pubspec.yaml.
+        expect(
+          flutterTest(),
+          allOf(
+            contains(r'''values: [lumen, Lumen Bakery, Lumen's "$1", '''),
+            contains(', 10.0, assets/brand/lumen/logos/symbol.svg] lumen\n'),
+            contains('assets: [assets/brand/lumen/icon.png, '),
+            isNot(contains('quill_moor')),
+          ),
+        );
+        // Not a brand: no values instead of the default brand's.
+        expect(
+          flutterTest(['--flavor', 'quill_moorDev']),
+          allOf(
+            contains('the flavor is not one of the brands'),
+            isNot(contains('values: ')),
+          ),
+        );
+      }, timeout: const Timeout(Duration(minutes: 5)));
+
+      test('a removed brand leaves nothing behind', () {
+        runGenerate();
+        expect(File('flutter_launcher_icons.yaml').existsSync(), isTrue);
+        write('flutter_launcher_icons-own.yaml', '# mine');
+        run();
+        // The file of --brand, which wrote for one brand alone.
+        expect(File('flutter_launcher_icons.yaml').existsSync(), isFalse);
+
+        Directory('brands/moor').deleteSync(recursive: true);
+        expect(
+          check(const [], source),
+          containsAll([
+            gradle,
+            'app_brand.dart',
+            'assets/brand/quill_moor/icon.png',
+            'flutter_launcher_icons-quill_moor.yaml',
+            'flutter_native_splash-quill_moor.yaml',
+            'pubspec.yaml',
+          ]),
+        );
+        expect(exitCode, 1);
+
+        run();
+        for (final MapEntry(key: path, value: text) in snapshot().entries) {
+          expect('$path $text', isNot(contains('quill_moor')));
+        }
+        expect(read('flutter_launcher_icons-own.yaml'), '# mine');
+        expect(check(const [], source), isEmpty);
+        expect(exitCode, 0);
+      });
+
+      test('--brand warns about the flavors that are still there', () {
+        run();
+        err.lines.clear();
+
+        runGenerate();
+        final warning = allOf(
+          startsWith(
+            'Warning: $gradle, flutter_launcher_icons-lumen.yaml, '
+            'flutter_launcher_icons-quill_moor.yaml, '
+            'flutter_native_splash-lumen.yaml, '
+            'flutter_native_splash-quill_moor.yaml: written by --brands',
+          ),
+          contains('`default-flavor`'),
+        );
+        expect(err.lines, contains(warning));
+        check();
+        expect(err.lines, contains(warning));
+
+        // What the warning asks for, and a file of the app.
+        for (final path in snapshot().keys) {
+          if (path.contains(RegExp('flutter_.*-'))) File(path).deleteSync();
+        }
+        write('flutter_launcher_icons-own.yaml', '# mine');
+        write(
+          gradle,
+          '    // BEGIN brand_design_system flavors\n'
+          '    // END brand_design_system flavors\n',
+        );
+        check();
+        expect(err.lines.join(), isNot(contains('written by --brands')));
+      });
+
+      for (final (label, code) in [
+        ('android:label="Lumen"', 1),
+        ('', 1),
+        ('android:label="@string/app_name"', 0),
+        (r'android:label="${name}"', 0),
+        (r'android:label="${appName}"', 0),
+      ]) {
+        test('--check exits with $code for <application $label>', () {
+          run();
+          write(manifest, '<!-- <application > --><application $label>');
+
+          expect(check(const [], source), isEmpty);
+          expect(exitCode, code);
+          expect(
+            err.lines,
+            label.contains('appName')
+                ? isEmpty
+                : [
+                    contains(r'is not ${appName}'),
+                    if (code == 1) contains('every app has the same name'),
+                  ],
+          );
+        });
+      }
+
+      test('warns about the images of --brand, which every app gets', () {
+        const res = 'android/app/src/main/res';
+        runGenerate();
+        for (final path in [
+          'drawable-hdpi/splash.png',
+          'drawable-night-hdpi/splash.png',
+          'drawable-v31/android12splash.png',
+          'drawable-hdpi/ic_launcher_foreground.png',
+          // From flutter create, and one of the app.
+          'mipmap-hdpi/ic_launcher.png',
+          'drawable/own.png',
+        ]) {
+          write('$res/$path', 'lumen');
+        }
+        err.lines.clear();
+
+        run();
+        final warning = allOf(
+          startsWith('Warning: $res: '),
+          endsWith(
+            ': android12splash.png, ic_launcher_foreground.png, splash.png',
+          ),
+        );
+        expect(err.lines.single, warning);
+        // Still there, now that the yaml files of --brand are gone.
+        check(const [], source);
+        expect(err.lines.single, warning);
+        expect(exitCode, 0);
+
+        for (final file in Directory(
+          res,
+        ).listSync(recursive: true).whereType<File>()) {
+          if (!file.path.endsWith('ic_launcher.png') &&
+              !file.path.endsWith('own.png')) {
+            file.deleteSync();
+          }
+        }
+        check(const [], source);
+        expect(err.lines, isEmpty);
+      });
+
+      for (final (name, changes, error)
+          in <(String, Map<String, Object?>, String)>[
+            ('no ID', {'applicationId': null}, 'applicationId: required'),
+            (
+              'the ID of another brand',
+              {'applicationId': 'com.example.lumen'},
+              'applicationId: the same as in brands/lumen: com.example.lumen',
+            ),
+            ('the id of another brand', {'id': 'Lumen'}, 'id: the same as in'),
+            ('an id Gradle refuses', {'id': 'test-1'}, 'id: not a flavor name'),
+            (
+              'an id that starts with test',
+              {'id': 'tester'},
+              'id: not a flavor',
+            ),
+            (
+              'the id of a build type',
+              {'id': 'release'},
+              'id: not a flavor name',
+            ),
+            (
+              'an id with a hyphen',
+              {'id': 'quill-moor'},
+              'id: not a flavor name',
+            ),
+            (
+              'fonts',
+              {
+                'fonts': {
+                  'body': [
+                    {'file': 'fonts/A.ttf'},
+                  ],
+                },
+              },
+              'fonts: not possible with --brands',
+            ),
+            ('a bad color', {'accent': 'teal'}, 'accent: not a #rrggbb color'),
+          ]) {
+        test('refuses $name and writes nothing', () {
+          writeFlavor('moor', {'id': 'quill_moor', ...changes});
+          final before = snapshot();
+
+          run();
+
+          expect(err.lines.single, startsWith('Brand brands/moor: $error'));
+          expect(exitCode, 1);
+          expect(snapshot(), before);
+        });
+      }
+
+      for (final (name, path, text, error) in [
+        (
+          'no default-flavor',
+          'pubspec.yaml',
+          'flutter:\n$pubspecMarkers',
+          'add `default-flavor: <id>`, with the brand of a build without '
+              '--flavor: lumen, quill_moor',
+        ),
+        (
+          'another default-flavor',
+          'pubspec.yaml',
+          'flutter:\n  default-flavor: dev\n$pubspecMarkers',
+          '"dev" is not a brand',
+        ),
+        (
+          'a broken pair of markers',
+          gradle,
+          '// BEGIN brand_design_system flavors\n',
+          "path = '$gradle'",
+        ),
+        (
+          'its own yaml',
+          'flutter_native_splash-lumen.yaml',
+          '# mine',
+          'not a file this wrote',
+        ),
+      ]) {
+        test('refuses an app with $name and writes nothing', () {
+          write(path, text);
+          final before = snapshot();
+
+          run();
+
+          expect(err.lines.single, startsWith('Brands in brands: '));
+          expect(err.lines.single, contains(error));
+          expect(exitCode, 1);
+          expect(snapshot(), before);
+        });
+      }
+
+      test('refuses an app without Android and a folder without brands', () {
+        Directory('android').deleteSync(recursive: true);
+        run();
+        expect(err.lines.single, contains('--brands is for Android only'));
+        expect(exitCode, 1);
+
+        runGenerate(const [], ['--brands', 'brands/lumen']);
+        expect(err.lines.last, contains('no folder in it has a brand.json'));
+        expect(File('app_brand.dart').existsSync(), isFalse);
+      });
+
+      for (final flags in [
+        ['--brand', 'brands/lumen'],
+        ['--app-name'],
+        ['--app-id'],
+      ]) {
+        test('is refused with ${flags.first}', () {
+          run(flags);
+
+          expect(err.lines.single, startsWith('Usage: '));
+          expect(exitCode, 64);
+          expect(Directory('assets').existsSync(), isFalse);
+        });
+      }
+
+      test('without markers, prints the blocks and --check fails', () {
+        write('pubspec.yaml', pubspec('  default-flavor: lumen\n'));
+        write(gradle, 'android {}\n');
+        write(manifest, '<application android:label="app">');
+
+        run();
+
+        expect(err.lines.single, contains(r'is not ${appName}'));
+        expect(read(gradle), 'android {}\n');
+        final brands = [Brand.load('brands/lumen'), Brand.load('brands/moor')];
+        final assets = assetsBlock(brands.first, flavors: brands);
+        expect(out.lines, containsAll([assets, flavorsBlock(brands)]));
+        expect(out.lines.first, contains('into the app of every brand:'));
+
+        expect(
+          check(const [], source),
+          contains('assets/brand/quill_moor/icon.png'),
+        );
+        expect(
+          err.lines,
+          contains(contains('$gradle does not have the flavors')),
+        );
+        expect(exitCode, 1);
+
+        write(manifest, r'<application android:label="${appName}">');
+        write(gradle, 'android {\n${flavorsBlock(brands)}\n}\n');
+        write(
+          'pubspec.yaml',
+          pubspec('  default-flavor: lumen\n  assets:\n$assets\n'),
+        );
+        expect(check(const [], source), isEmpty);
+        expect(exitCode, 0);
+
+        // It would also be in the other brand's app.
+        write(
+          'pubspec.yaml',
+          '${read('pubspec.yaml')}    - assets/brand/lumen/\n',
+        );
+        expect(check(const [], source), ['assets/brand/lumen/icon.png']);
+        expect(exitCode, 1);
+      });
+
+      test('says which brand each warning is about', () {
+        writeFlavor('moor', {'id': 'quill_moor', 'accent': '#00897B'});
+        File('brands/lumen/icon.png').writeAsBytesSync(png(400, 120));
+
+        run(['--fail-on-contrast']);
+        expect(err.lines, [
+          startsWith('Brand brands/moor: Warning: accent (#00897B)'),
+          startsWith('Brands in brands: nothing written'),
+        ]);
+        expect(exitCode, 1);
+        expect(Directory('assets').existsSync(), isFalse);
+
+        err.lines.clear();
+        exitCode = 0;
+        run();
+        expect(err.lines, [
+          startsWith('Brand brands/moor: Warning: accent '),
+          startsWith('Brand brands/lumen: Warning: appIcon (icon.png): '),
+        ]);
+        expect(exitCode, 0);
+      });
     });
 
     test('a script of the app reads its own brand file', () {
