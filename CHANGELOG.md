@@ -2,7 +2,10 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
-## Unreleased
+## 0.5.0
+
+A valid `brand.json` from 0.4.0 is read the same, and the files that 0.4.0
+generated pass `--check`: there is nothing to run again after updating.
 
 ### New features
 
