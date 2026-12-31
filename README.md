@@ -164,6 +164,8 @@ These keys are optional:
 | Key | What it is | Default |
 |---|---|---|
 | `shortName`, `company` | The name under the icon, which [`--app-name`](#name-the-app-after-the-brand) writes, and the company's name | `name` |
+| `applicationId` | The app's ID on Android, such as `com.example.lumen`, which [`--app-id`](#give-each-brand-its-own-app-id) writes | None |
+| `bundleId` | The app's bundle ID on iOS, which `--app-id` writes too | `applicationId`, unless it has a `_` |
 | `brand200`, `brand300`, `brand400` | The middle of the scale | An even step between the closest colors that are set |
 | `navigationBackground` | The navigation background | `brand600` |
 | `navigationActive`, `navigationHover` | The background of the active and of the hovered navigation item | `navigationBackground`, so the item does not stand out |
@@ -367,6 +369,41 @@ Android or iOS label that is missing, or is a reference such as
 alone: set the name where the reference points to. So is the iOS one when
 `shortName` itself has `${` or `$(`, which Xcode would read as a variable.
 
+### Give each brand its own app ID
+
+The stores and the phone tell apps apart by their ID, so each brand needs its
+own:
+
+```json
+"applicationId": "com.example.quillmoor",
+"bundleId": "com.example.quillmoor"
+```
+
+Add `--app-id` to put them in the native projects. It is off by default, as
+`--app-name` is:
+
+| File | What changes | Value |
+|---|---|---|
+| `android/app/build.gradle.kts` or `build.gradle` | `applicationId` | `applicationId` |
+| `ios/Runner.xcodeproj/project.pbxproj` | `PRODUCT_BUNDLE_IDENTIFIER`, in every build configuration | `bundleId` |
+
+- **An app that is already in a store must keep its ID.** The stores do not let it
+  change, and a phone installs the new ID as a second app, not as an update.
+- A brand without an `applicationId` fails and writes nothing, so the app cannot
+  keep the previous brand's ID. A bundle ID cannot have an underscore: if the
+  `applicationId` has one, the brand needs a `bundleId` too.
+- An iOS ID that extends the app's, such as `com.example.quillmoor.RunnerTests`,
+  keeps its suffix. On Android, `namespace` stays as it is, because the package of
+  `MainActivity` follows it.
+- A file whose ID is missing or is a variable, or with more than one app ID, as in
+  an app with its own flavors, gets a warning and is left alone. So does an app
+  with an `android/` or `ios/` folder but none of the files above, such as one
+  with a renamed Xcode project: set that ID by hand.
+- If a script of the app has these keys in `ignoredKeys`, remove them from there:
+  with `--app-id`, a key that is ignored is an error.
+- Services such as Firebase tie their files to the ID: replace
+  `google-services.json` and `GoogleService-Info.plist` with the brand's too.
+
 ### Check the contrast
 
 The command also checks white text on the colors an app fills behind text:
@@ -400,7 +437,7 @@ committed, as a GitHub Actions step:
 - run: dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart --check
 ```
 
-If you run the command with `--app-name`, add it here too.
+If you run the command with `--app-name` or `--app-id`, add it here too.
 
 It also fails when `pubspec.yaml` does not declare a logo, the icon or a font of
 `AppBrand`, by its file or its folder, with or without
@@ -682,6 +719,8 @@ dart run brand_design_system:generate --brand brands/quillmoor --out lib/app_bra
 - To switch the app's name too, add [`--app-name`](#name-the-app-after-the-brand)
   to the first command, from then on in every run and in `--check`: a run without
   it keeps the name of the previous brand.
+- To switch the app's ID too, add [`--app-id`](#give-each-brand-its-own-app-id) in
+  the same way.
 - If the app has the script of the [recipes](#recipes), run it in place of the
   first command, which does not know the script's settings and data.
 
@@ -692,6 +731,7 @@ hot reload. These files change:
 |---|---|
 | `generate` | `lib/app_brand.dart`, `assets/brand/`, the marked lines of `pubspec.yaml`, `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`, `web/loading_logo.<ext>` and its name in `web/index.html`, and `web/icons/apple-touch-icon.png` if there is one |
 | `generate`, with `--app-name` | Also the names in `AndroidManifest.xml`, `Info.plist`, `web/index.html` and `web/manifest.json`, and the `theme-color` of `web/index.html` |
+| `generate`, with `--app-id` | Also the ID in `android/app/build.gradle.kts` or `build.gradle`, and in `ios/Runner.xcodeproj/project.pbxproj` |
 | `flutter_launcher_icons` | The launcher icons in `android/` and `ios/`, `web/favicon.png`, `web/icons/` and the icons and colors of `web/manifest.json` |
 | `flutter_native_splash:create` | The splash images, colors and styles in `android/`, `ios/` and `web/` |
 
@@ -705,9 +745,9 @@ What to commit:
 - **If CI builds every brand:** run the three commands before each
   `flutter build`, and do not commit the result of a switch.
 
-The command does not change what makes each brand a separate app in the stores:
-the application ID, the bundle identifier, the signing and services such as
-Firebase.
+Without `--app-id`, the command does not change what makes each brand a separate
+app in the stores: the application ID and the bundle ID. It never changes the
+signing or the files of services such as Firebase, which must match the ID.
 
 ## Recipes
 
@@ -782,7 +822,7 @@ void main(List<String> args) {
 ```
 
 It takes the place of the first command, with the same options, such as
-`--app-name`:
+`--app-name` and `--app-id`:
 
 ```sh
 dart run tool/apply_brand.dart brands/quillmoor &&

@@ -4,6 +4,8 @@
   "name": "Quillmoor Books",
   "shortName": "Quillmoor",
   "company": "Quillmoor Booksellers",
+  "applicationId": "com.example.quillmoor",
+  "bundleId": "com.example.quillmoor",
   "brand50": "#E8F5EE",
   "brand100": "#C6E7D4",
   "brand200": "#9AD5B3",

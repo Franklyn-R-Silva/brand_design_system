@@ -61,6 +61,8 @@ void main() {
       ...minimal(),
       'shortName': 'Lumen',
       'company': 'Lumen Foods',
+      'applicationId': 'com.example.lumen_market',
+      'bundleId': 'com.example.lumen-market',
       'navigationBackground': '#1A237E',
       'navigationActive': '#303F9F',
       'navigationHover': '#283593',
@@ -112,6 +114,8 @@ void main() {
     expect(brand.name, 'Lumen Market');
     expect(brand.shortName, 'Lumen');
     expect(brand.company, 'Lumen Foods');
+    expect(brand.applicationId, 'com.example.lumen_market');
+    expect(brand.bundleId, 'com.example.lumen-market');
     expect(brand.colors[BrandKey.brand50], 0xE8F5E9);
     expect(brand.colors[BrandKey.brand600], 0x43A047);
     expect(brand.colors[BrandKey.accent], 0xFFD600);
@@ -333,6 +337,8 @@ void main() {
     expect(brand.colors[BrandKey.splashBackgroundDark], 0x388E3C);
     expect(brand.logoDark, 'logo.svg');
     expect(brand.company, 'Lumen Market');
+    expect(brand.applicationId, isNull);
+    expect(brand.bundleId, isNull);
     expect(brand.logoHorizontalDark, 'logo.svg');
     expect(brand.logoDocument, isNull);
     expect(brand.logoSymbol, isNull);
@@ -925,6 +931,29 @@ void main() {
     });
   });
 
+  test('defaults the bundle ID to an application ID that can be one', () {
+    for (final (id, bundleId) in [
+      ('com.example.lumen', 'com.example.lumen'),
+      ('com.example.lumen_market', null),
+    ]) {
+      expect(read({...minimal(), 'applicationId': id}).bundleId, bundleId);
+    }
+  });
+
+  test('rejects an application ID or a bundle ID of a wrong format', () {
+    for (final (key, id) in [
+      ('applicationId', 'lumen'),
+      ('applicationId', 'com.example.'),
+      ('applicationId', 'com.1example'),
+      ('applicationId', 'com.example.lumen-market'),
+      ('bundleId', 'lumen'),
+      ('bundleId', 'com..lumen'),
+      ('bundleId', 'com.example.lumen_market'),
+    ]) {
+      expect(() => read({...minimal(), key: id}), failsOn(key), reason: id);
+    }
+  });
+
   test('ignores the \$schema line', () {
     final json = {r'$schema': 'https://example.com/s.json', ...minimal()};
     expect(read(json).id, 'lumen');
@@ -1063,6 +1092,12 @@ void main() {
         'logo.jpg',
         ' logo.JPEG ',
         'logo.jpe',
+        'com.example.a1',
+        ' com.example.a_b ',
+        'com.example.a-b',
+        'com.1example',
+        'com..example',
+        'com.example.',
       ];
       // Each text is also a file, so only the rules on the value can fail.
       for (final text in texts) {

@@ -39,14 +39,15 @@ void generateBrand(
   final failOnContrast = rest.remove('--fail-on-contrast');
   final check = rest.remove('--check');
   final appName = rest.remove('--app-name');
+  final appId = rest.remove('--app-id');
   // A mistyped flag must not pass as a run without it.
   if (rest.isNotEmpty) stderr.writeln('Unknown argument: ${rest.first}');
   // Only a .dart file, so a mistyped --out can't overwrite a brand file.
   if (rest.isNotEmpty || dir == null || out == null || !out.endsWith('.dart')) {
     stderr.writeln(
       'Usage: dart run brand_design_system:generate (or your script) '
-      '--brand <folder> --out <file.dart> [--app-name] [--fail-on-contrast] '
-      '[--check]',
+      '--brand <folder> --out <file.dart> [--app-name] [--app-id] '
+      '[--fail-on-contrast] [--check]',
     );
     exitCode = 64;
     return;
@@ -54,6 +55,31 @@ void generateBrand(
   try {
     // Brand.load validates everything before a single file is written.
     final brand = Brand.load(dir, keys: keys);
+    if (appId) {
+      // Up to 0.4.0, a file with an ID of its own had to ignore its key.
+      for (final key in [BrandKey.applicationId, BrandKey.bundleId]) {
+        if (keys.ignoredKeys.contains(keys[key])) {
+          throw BrandException(
+            keys[key],
+            'in ignoredKeys, so --app-id cannot read it. Remove it from there',
+          );
+        }
+      }
+      // Without one, the app would keep the previous brand's.
+      if (brand.applicationId == null) {
+        throw BrandException(
+          keys[BrandKey.applicationId],
+          'required by --app-id',
+        );
+      }
+      if (brand.bundleId == null) {
+        throw BrandException(
+          keys[BrandKey.bundleId],
+          'required by --app-id, as ${brand.applicationId} has an underscore, '
+          'which iOS does not accept',
+        );
+      }
+    }
     final warnings = contrastWarnings(brand, keys: keys);
     warnings.forEach(stderr.writeln);
     if (warnings.isNotEmpty && failOnContrast) {
@@ -101,6 +127,7 @@ void generateBrand(
       nativeSplash: nativeSplash,
       launcherIcons: launcherIcons,
       appName: appName,
+      appId: appId,
       warn: stderr.writeln,
     );
     // An .ico needs resizing, which this package has no dependency for.
@@ -169,6 +196,7 @@ void generateBrand(
       nativeSplash: nativeSplash,
       launcherIcons: launcherIcons,
       appName: appName,
+      appId: appId,
     );
     file
       // Again: a folder of --out inside assets/brand/ was just emptied.

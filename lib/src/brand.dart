@@ -19,6 +19,13 @@ enum BrandKey {
   /// The name of the company behind the app. Defaults to [name].
   company,
 
+  /// The app's ID on Android, such as `com.example.acme`. Defaults to none.
+  applicationId,
+
+  /// The app's bundle ID on iOS, such as `com.example.acme`. Defaults to
+  /// [applicationId], unless that has an underscore, which iOS does not accept.
+  bundleId,
+
   /// A W3C Design Tokens (DTCG) file, relative to the brand folder. With it,
   /// any color below can be a reference to one of its tokens, such as
   /// `{color.brand.600}`, instead of `#rrggbb`. Defaults to none.
@@ -240,6 +247,8 @@ class Brand {
     required this.name,
     required this.shortName,
     required this.company,
+    required this.applicationId,
+    required this.bundleId,
     required this.colors,
     required this.logoLight,
     required this.logoDark,
@@ -277,9 +286,9 @@ class Brand {
   /// Throws a [BrandException] that names the wrong key when a required key
   /// is missing or empty, a key is unknown, a color is neither `#rrggbb` nor a
   /// reference to an opaque color in the tokens file, that file is not a JSON
-  /// object, a file it names is not in [dir], a font family repeats a weight and
-  /// style or has no upright file, or a step of a scale is not a number from 0
-  /// up.
+  /// object, a file it names is not in [dir], an application ID or a bundle ID
+  /// has a wrong format, a font family repeats a weight and style or has no
+  /// upright file, or a step of a scale is not a number from 0 up.
   /// Optional keys that are missing or empty get their default.
   factory Brand.fromJson(
     Map<String, Object?> json, {
@@ -460,6 +469,22 @@ class Brand {
     final appIcon = png(BrandKey.appIcon, required(BrandKey.appIcon));
     final appIconForeground = optional(BrandKey.appIconForeground);
     final appIconBackground = optional(BrandKey.appIconBackground);
+    final applicationId = optional(BrandKey.applicationId);
+    if (applicationId != null && !_applicationId.hasMatch(applicationId)) {
+      throw BrandException(
+        keys[BrandKey.applicationId],
+        'not an ID such as com.example.acme, with two or more parts of '
+        'letters, digits and _ that start with a letter: $applicationId',
+      );
+    }
+    final bundleId = optional(BrandKey.bundleId);
+    if (bundleId != null && !_bundleId.hasMatch(bundleId)) {
+      throw BrandException(
+        keys[BrandKey.bundleId],
+        'not an ID such as com.example.acme, with two or more parts of '
+        'letters, digits and -: $bundleId',
+      );
+    }
     final splashImage = optional(BrandKey.splashImage);
     final splashImageAndroid12 = optional(BrandKey.splashImageAndroid12);
 
@@ -565,6 +590,10 @@ class Brand {
       name: name,
       shortName: optional(BrandKey.shortName) ?? name,
       company: optional(BrandKey.company) ?? name,
+      applicationId: applicationId,
+      bundleId:
+          bundleId ??
+          (_bundleId.hasMatch(applicationId ?? '') ? applicationId : null),
       colors: Map.unmodifiable(colors),
       logoLight: logoLight,
       logoDark: dark,
@@ -632,6 +661,10 @@ class Brand {
     BrandKey.splashBackgroundDark: BrandKey.brand700,
   };
 
+  static final _applicationId = RegExp(r'^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$');
+
+  static final _bundleId = RegExp(r'^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$');
+
   static final _documentImage = RegExp(r'\.(png|jpe?g)$', caseSensitive: false);
 
   // The color after [from] on a way of [steps] even steps to [to].
@@ -681,6 +714,13 @@ class Brand {
 
   /// The name of the company behind the app.
   final String company;
+
+  /// The app's ID on Android, or null when the brand has none.
+  final String? applicationId;
+
+  /// The app's bundle ID on iOS, or null when the brand has none and its
+  /// [applicationId] cannot be one.
+  final String? bundleId;
 
   /// Every color of the app as `0xRRGGBB`, keyed from [BrandKey.brand50] to
   /// [BrandKey.splashBackgroundDark].
