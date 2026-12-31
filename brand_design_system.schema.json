@@ -40,6 +40,16 @@
       "type": ["string", "null"],
       "description": "The name of the company behind the app. Defaults to `name`."
     },
+    "applicationId": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*([a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+)?\\s*$",
+      "description": "The app's ID on Android, such as `com.example.acme`, which `--app-id` writes in the app. Two or more parts of letters, digits and `_` that start with a letter. Defaults to none."
+    },
+    "bundleId": {
+      "type": ["string", "null"],
+      "pattern": "^\\s*([a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+)?\\s*$",
+      "description": "The app's bundle ID on iOS, such as `com.example.acme`, which `--app-id` writes in the app. Two or more parts of letters, digits and `-`. Defaults to `applicationId`, unless that has a `_`, which iOS does not accept."
+    },
     "tokens": {
       "type": ["string", "null"],
       "description": "A W3C Design Tokens (DTCG) file, a path relative to the brand folder. With it, a color can be a reference to a token, such as `{color.brand.600}`. Defaults to none."

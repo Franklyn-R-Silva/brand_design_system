@@ -2,6 +2,16 @@
 
 <!-- Add upcoming changes under a new "## Unreleased" heading. -->
 
+## Unreleased
+
+### New features
+
+- New optional keys `applicationId`, the app's ID on Android, and `bundleId`, on
+  iOS, which defaults to `applicationId`. `--app-id` puts them in the Gradle file
+  and in the Xcode project, so each brand is an app of its own. Off by default;
+  with it, a brand without an `applicationId` is an error, and so is either key
+  in `ignoredKeys` (#77).
+
 ## 0.4.0
 
 A valid `brand.json` from 0.3.0 is read the same. The generated files change, so

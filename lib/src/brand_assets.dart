@@ -68,6 +68,14 @@ _nameEdits = {
   'web/manifest.json': _nameManifest,
 };
 
+/// The native files that have the app's ID, as [_nameEdits].
+const Map<String, String Function(String, Brand, void Function(String))>
+_idEdits = {
+  'android/app/build.gradle.kts': _idGradle,
+  'android/app/build.gradle': _idGradle,
+  'ios/Runner.xcodeproj/project.pbxproj': _idXcode,
+};
+
 // The first alternatives, here and below, skip what only looks like a match.
 final _applicationTag = RegExp(
   r'''<!--[\s\S]*?-->|<application(?=\s)(?:[^>"']|"[^"]*"|'[^']*')*>''',
@@ -95,6 +103,27 @@ final _jsonToken = RegExp(
 
 final _entity = RegExp(
   '&(?:#([0-9]{1,6})|#[xX]([0-9a-fA-F]{1,5})|(amp|lt|gt|quot|apos|nbsp));',
+);
+
+// Kotlin or Groovy: what comes before the value, then a string alone (its quote
+// and its text) or any other expression.
+final _applicationId = RegExp(
+  r'//[^\n]*|/\*[\s\S]*?\*/|'
+  r'"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'
+  r"'(?:[^'\\\n]|\\.)*'|"
+  r'(\bapplicationId(?:\s*=(?!=)\s*|\s*\(\s*|[ \t]+))'
+  r'''(?:(["'])([^"'$\s]*)\2(?=\s*\)?[ \t]*(?:[;}\r\n]|//|/\*|$))|'''
+  r'''(?=([\w"'(][^\r\n]*)))''',
+);
+
+final _buildSettings = RegExp(r'buildSettings = \{[\s\S]*?\};');
+
+// Not GENERATE_INFOPLIST_FILE, which a target without a file has.
+final _infoPlist = RegExp(r'(?<!\w)INFOPLIST_FILE\s*=');
+
+final _bundleId = RegExp(
+  r'(?<!\w)(PRODUCT_BUNDLE_IDENTIFIER(?:\[[^\]]*\])*"?\s*=\s*)'
+  r'("[^"]*"|[^\s;"]+)(?=\s*;)',
 );
 
 /// The text that [markup], read as Latin-1, stands for.
@@ -241,6 +270,85 @@ String _nameManifest(String json, Brand brand, void Function(String) _) {
         ? token
         : '${match[1]}${match[2]}'
               '${latin1.decode(utf8.encode(jsonEncode(name)))}';
+  });
+}
+
+String _idGradle(String gradle, Brand brand, void Function(String) warn) {
+  const file = 'Warning: android/app/build.gradle(.kts)';
+  final found = [
+    for (final match in _applicationId.allMatches(gradle))
+      if (match[1] != null) match,
+  ];
+  if (found.length != 1) {
+    warn(
+      found.isEmpty
+          ? "$file: no applicationId, so the app does not get the brand's ID. "
+                'Add one.'
+          : '$file: more than one applicationId, as in an app with its own '
+                'flavors, so they were left alone. Set the ID of each flavor '
+                'there.',
+    );
+    return gradle;
+  }
+  final match = found.single;
+  if (match[3] == null) {
+    warn(
+      '$file: applicationId is not a plain string, so it was left alone: '
+      '${match[4]!.trim()}. Set the ID where it comes from.',
+    );
+    return gradle;
+  }
+  return gradle.replaceRange(
+    match.start,
+    match.end,
+    '${match[1]}${match[2]}${brand.applicationId}${match[2]}',
+  );
+}
+
+String _idXcode(String project, Brand brand, void Function(String) warn) {
+  const file = 'Warning: ios/Runner.xcodeproj/project.pbxproj';
+  String unquoted(Match match) => match[2]!.replaceAll('"', '');
+  final targets = [
+    for (final settings in _buildSettings.allMatches(project))
+      // Only the ID of a test bundle may have nothing to do with the app's.
+      if (!settings[0]!.contains(RegExp('TEST_HOST|TEST_TARGET_NAME')))
+        settings[0]!,
+  ];
+  final ids = {
+    for (final target in targets)
+      for (final match in _bundleId.allMatches(target)) unquoted(match),
+  };
+  // An ID from an .xcconfig: without it, an extension could pass for the app.
+  // shortcut: an app whose INFOPLIST_FILE is also there is not noticed, until
+  // one needs it: then find its configurations from its PBXNativeTarget.
+  final missing =
+      ids.isEmpty ||
+      targets.any((e) => e.contains(_infoPlist) && !e.contains(_bundleId));
+  final variables = ids.where((id) => id.contains(r'$'));
+  // An extension's ID is the app's and a suffix.
+  final apps = ids.where((id) => !ids.any((app) => id.startsWith('$app.')));
+  if (missing || variables.isNotEmpty || apps.length > 1) {
+    warn(
+      missing
+          ? '$file: no PRODUCT_BUNDLE_IDENTIFIER in at least one target, so the '
+                'IDs were left alone. Add it there.'
+          : variables.isNotEmpty
+          ? '$file: PRODUCT_BUNDLE_IDENTIFIER has a variable, so the IDs were '
+                'left alone: ${variables.join(', ')}. Set the ID where it '
+                'comes from.'
+          : '$file: more than one app ID in PRODUCT_BUNDLE_IDENTIFIER, so they '
+                'were left alone: ${apps.join(', ')}. Set each one there.',
+    );
+    return project;
+  }
+  final app = apps.single;
+  return project.replaceAllMapped(_bundleId, (match) {
+    final old = unquoted(match);
+    if (old != app && !old.startsWith('$app.')) return match[0]!;
+    final id = '${brand.bundleId}${old.substring(app.length)}';
+    if (id == old) return match[0]!;
+    // As Xcode writes it: quoted only when it has a character such as `-`.
+    return '${match[1]}${id.contains(RegExp(r'[^\w.]')) ? '"$id"' : id}';
   });
 }
 
@@ -430,7 +538,9 @@ String? _updateBlock(
 /// `pubspec.yaml` with the markers, as [updatePubspec] does.
 ///
 /// With [appName], it also puts the brand's names, and `brand600` as the theme
-/// color, in the files of [app] that name it on Android, iOS and the web.
+/// color, in the files of [app] that name it on Android, iOS and the web. With
+/// [appId], which needs a [brand] with both IDs, it puts them in the Gradle file
+/// and in the Xcode project.
 ///
 /// Throws a [FileSystemException], before anything is written, when [dir] or
 /// a file the brand names is inside [brandAssetsDir], which this empties, when
@@ -442,6 +552,7 @@ void writeBrandAssets(
   Map<String, Object?> nativeSplash = const {},
   Map<String, Object?> launcherIcons = const {},
   bool appName = false,
+  bool appId = false,
 }) {
   final (:files, :old) = _plan(
     brand,
@@ -450,6 +561,7 @@ void writeBrandAssets(
     nativeSplash: nativeSplash,
     launcherIcons: launcherIcons,
     appName: appName,
+    appId: appId,
   );
   final out = Directory('$app/$brandAssetsDir');
   if (out.existsSync()) out.deleteSync(recursive: true);
@@ -467,7 +579,8 @@ void writeBrandAssets(
 /// The paths, relative to [app], that [writeBrandAssets] would create, change
 /// or delete, sorted. Empty when the app is up to date. Writes nothing.
 ///
-/// [warn] gets a message for each label that [appName] leaves alone.
+/// [warn] gets a message for each label that [appName], and each ID that [appId],
+/// leaves alone.
 ///
 /// Throws a [FileSystemException] when [writeBrandAssets] would.
 List<String> staleBrandAssets(
@@ -477,6 +590,7 @@ List<String> staleBrandAssets(
   Map<String, Object?> nativeSplash = const {},
   Map<String, Object?> launcherIcons = const {},
   bool appName = false,
+  bool appId = false,
   void Function(String warning)? warn,
 }) {
   final (:files, :old) = _plan(
@@ -486,6 +600,7 @@ List<String> staleBrandAssets(
     nativeSplash: nativeSplash,
     launcherIcons: launcherIcons,
     appName: appName,
+    appId: appId,
     warn: warn,
   );
   bool upToDate(String path, List<int> bytes) {
@@ -522,6 +637,7 @@ List<String> staleBrandAssets(
   required Map<String, Object?> nativeSplash,
   required Map<String, Object?> launcherIcons,
   required bool appName,
+  required bool appId,
   void Function(String warning)? warn,
 }) {
   final files = <String, List<int>>{};
@@ -588,19 +704,32 @@ List<String> staleBrandAssets(
     }
   }
 
-  if (appName) {
-    for (final MapEntry(key: path, value: edit) in _nameEdits.entries) {
-      final file = File('$app/$path');
-      if (!file.existsSync()) continue;
-      // The loading logo may have changed index.html above.
-      final before = latin1.decode(files[path] ?? file.readAsBytesSync());
-      final after = edit(before, brand, warn ?? (_) {});
-      if (after != before) files[path] = latin1.encode(after);
+  for (final MapEntry(key: path, value: edit) in {
+    if (appName) ..._nameEdits,
+    if (appId) ..._idEdits,
+  }.entries) {
+    final file = File('$app/$path');
+    if (!file.existsSync()) continue;
+    // The loading logo may have changed index.html above.
+    final before = latin1.decode(files[path] ?? file.readAsBytesSync());
+    final after = edit(before, brand, warn ?? (_) {});
+    if (after != before) files[path] = latin1.encode(after);
+  }
+
+  bool has(String platform) => Directory('$app/$platform').existsSync();
+  if (appId) {
+    for (final platform in ['android', 'ios']) {
+      final paths = _idEdits.keys.where((e) => e.startsWith('$platform/'));
+      if (has(platform) && !paths.any((e) => File('$app/$e').existsSync())) {
+        warn?.call(
+          'Warning: ${paths.join(' or ')}: not found, so the app does not get '
+          "the brand's ID on this platform. Set it by hand.",
+        );
+      }
     }
   }
 
   // flutter_launcher_icons crashes on a platform the app does not have.
-  bool has(String platform) => Directory('$app/$platform').existsSync();
   String asset(String path) => '$brandAssetsDir/$path';
   String color(BrandKey key) => '#${hexColor(brand.colors[key]!)}';
   files['flutter_launcher_icons.yaml'] = _toolYaml('flutter_launcher_icons', {

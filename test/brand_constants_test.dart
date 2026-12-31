@@ -517,6 +517,255 @@ void main() {
       });
     });
 
+    group('--app-id', () {
+      const kotlin = 'android/app/build.gradle.kts';
+      const groovy = 'android/app/build.gradle';
+      const xcode = 'ios/Runner.xcodeproj/project.pbxproj';
+
+      void write(String path, String text) => File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+      String read(String path) => File(path).readAsStringSync();
+
+      void writeIds(String? applicationId, [String? bundleId]) {
+        writeBrand(accent: '#00695C', brand600: '#A84F00');
+        final file = File('brand.json');
+        final json =
+            jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+        file.writeAsStringSync(
+          jsonEncode({
+            ...json,
+            'applicationId': applicationId,
+            'bundleId': bundleId,
+          }),
+        );
+      }
+
+      String gradle(String id) =>
+          '''
+android {
+    namespace = "com.example.old"
+    // applicationId = "com.example.comment"
+    /* applicationId = "com.example.comment" */
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://a.example).
+        applicationId = "$id" // ção
+        applicationIdSuffix = ".beta"
+        manifestPlaceholders["url"] = "https://\$applicationId"
+    }
+}
+''';
+
+      String configuration(String id, [String more = '']) =>
+          '''
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				LD_RUNPATH_SEARCH_PATHS = (
+					"\$(inherited)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = $id;
+				PRODUCT_NAME = "\$(TARGET_NAME)";$more
+			};
+''';
+      const testHost = '\n\t\t\t\tTEST_HOST = "\$(BUILT_PRODUCTS_DIR)/Runner";';
+
+      // The three configurations of Runner, an extension and the tests.
+      String project(String id, String widget, String tests) => [
+        for (var i = 0; i < 3; i++) configuration(id),
+        configuration(widget),
+        for (var i = 0; i < 3; i++) configuration(tests, testHost),
+      ].join();
+
+      final oldProject = project(
+        'com.example.old',
+        '"com.example.old.my-widget"',
+        'com.example.old.RunnerTests',
+      );
+
+      test('puts the IDs in the native projects, and nothing else', () {
+        writeIds('com.example.quill_moor', 'com.example.quill-moor');
+        write(kotlin, gradle('com.example.old'));
+        write(xcode, oldProject);
+
+        runGenerate();
+        expect(read(kotlin), gradle('com.example.old'));
+        expect(read(xcode), oldProject);
+        expect(check(), isEmpty);
+        expect(check(['--app-id']), [kotlin, xcode]);
+
+        runGenerate(['--app-id']);
+
+        expect(err.lines.where((e) => e.startsWith('Warning')), isEmpty);
+        expect(read(kotlin), gradle('com.example.quill_moor'));
+        expect(
+          read(xcode),
+          project(
+            '"com.example.quill-moor"',
+            '"com.example.quill-moor.my-widget"',
+            '"com.example.quill-moor.RunnerTests"',
+          ),
+        );
+        expect(check(['--app-id']), isEmpty);
+        expect(exitCode, 0);
+
+        // The next brand, with one ID for both.
+        writeIds('com.example.lumen');
+        runGenerate(['--app-id']);
+        expect(read(kotlin), gradle('com.example.lumen'));
+        expect(
+          read(xcode),
+          project(
+            'com.example.lumen',
+            '"com.example.lumen.my-widget"',
+            'com.example.lumen.RunnerTests',
+          ),
+        );
+      });
+
+      for (final (before, after) in [
+        ('applicationId "a.b"', 'applicationId "com.example.lumen"'),
+        ("applicationId 'a.b'\r\n", "applicationId 'com.example.lumen'\r\n"),
+        ('applicationId("a.b")', 'applicationId("com.example.lumen")'),
+        ('{ applicationId "a.b" }', '{ applicationId "com.example.lumen" }'),
+      ]) {
+        test('reads ${jsonEncode(before)} in build.gradle', () {
+          writeIds('com.example.lumen');
+          write(groovy, before);
+
+          runGenerate(['--app-id']);
+
+          expect(err.lines, isEmpty);
+          expect(read(groovy), after);
+        });
+      }
+
+      test('leaves alone the ID of tests that does not extend the app', () {
+        writeIds('com.example.lumen');
+        write(xcode, project('a.b', 'a.b.widget', 'com.example.RunnerTests'));
+
+        runGenerate(['--app-id']);
+
+        expect(err.lines, isEmpty);
+        expect(
+          read(xcode),
+          project(
+            'com.example.lumen',
+            'com.example.lumen.widget',
+            'com.example.RunnerTests',
+          ),
+        );
+      });
+
+      for (final (path, text, warning) in [
+        (kotlin, 'applicationId = appId', 'not a plain string'),
+        (kotlin, r'applicationId = "a.$flavor"', r'"a.$flavor"'),
+        (groovy, 'applicationId "a.b" + suffix', '"a.b" + suffix'),
+        (
+          groovy,
+          'defaultConfig { applicationId "a.b" }\n'
+              'productFlavors { c { applicationId "a.c" } }',
+          'more than one applicationId',
+        ),
+        (kotlin, 'android {}', 'no applicationId'),
+        (xcode, configuration(r'"$(APP_ID)"'), r'$(APP_ID)'),
+        (
+          xcode,
+          configuration(r'"$(APP_ID)"') + configuration('a.b.widget'),
+          r'$(APP_ID)',
+        ),
+        (xcode, configuration('a.b') + configuration('a.c'), 'a.b, a.c'),
+        (xcode, '', 'no PRODUCT_BUNDLE_IDENTIFIER'),
+        (
+          xcode,
+          // The app's ID is in an .xcconfig.
+          'buildSettings = {\n\tINFOPLIST_FILE = Runner/Info.plist;\n};\n'
+              '${configuration('a.b.widget')}',
+          'no PRODUCT_BUNDLE_IDENTIFIER',
+        ),
+      ]) {
+        test('leaves alone and warns: $path, $warning', () {
+          writeIds('com.example.lumen');
+          write(path, text);
+          final warnings = [
+            allOf(
+              startsWith('Warning: ${path.replaceAll('.kts', '')}'),
+              contains(warning),
+            ),
+          ];
+
+          runGenerate(['--app-id']);
+
+          expect(err.lines, warnings);
+          expect(read(path), text);
+          expect(check(['--app-id']), isEmpty);
+          expect(err.lines, warnings);
+          expect(exitCode, 0);
+        });
+      }
+
+      for (final (folder, path) in [
+        ('android', '$kotlin or $groovy'),
+        ('ios/MyApp.xcodeproj', xcode),
+      ]) {
+        test('warns about $folder without $path', () {
+          writeIds('com.example.lumen');
+          Directory(folder).createSync(recursive: true);
+          final warnings = [startsWith('Warning: $path: not found')];
+
+          runGenerate(['--app-id']);
+          expect(err.lines, warnings);
+          expect(check(['--app-id']), isEmpty);
+          expect(err.lines, warnings);
+          expect(exitCode, 0);
+        });
+      }
+
+      for (final (applicationId, bundleId, flags, key) in [
+        (null, null, ['--app-id'], 'applicationId'),
+        (null, 'com.example.lumen', ['--app-id'], 'applicationId'),
+        ('com.example.quill_moor', null, ['--app-id'], 'bundleId'),
+        ('quillmoor', null, <String>[], 'applicationId'),
+      ]) {
+        test('$applicationId and $bundleId, with $flags, fail on $key', () {
+          writeIds(applicationId, bundleId);
+          write(kotlin, gradle('com.example.old'));
+          write(xcode, oldProject);
+          final before = snapshot();
+
+          runGenerate(flags);
+
+          expect(err.lines.single, startsWith('Brand .: $key: '));
+          expect(exitCode, 1);
+          expect(snapshot(), before);
+        });
+      }
+
+      for (final key in ['applicationId', 'bundleId']) {
+        test('fails on $key in ignoredKeys', () {
+          writeIds('com.example.lumen', 'com.example.lumen-ios');
+          write(kotlin, gradle('com.example.old'));
+          write(xcode, oldProject);
+          final before = snapshot();
+
+          IOOverrides.runZoned(
+            () => generateBrand([
+              '--brand',
+              '.',
+              '--out',
+              'app_brand.dart',
+              '--app-id',
+            ], keys: BrandKeyMap(ignoredKeys: {key})),
+            stdout: () => out,
+            stderr: () => err,
+          );
+
+          expect(err.lines.single, startsWith('Brand .: $key: in ignoredKeys'));
+          expect(exitCode, 1);
+          expect(snapshot(), before);
+        });
+      }
+    });
+
     test('--check ignores CRLF only in the text files it writes', () {
       writeBrand();
       File('icon.png').writeAsStringSync('a\nb');
