@@ -15,8 +15,10 @@ looks right under one brand and wrong under the next.
 - The brand's name is `AppBrand.name` or `AppBrand.shortName`.
 - The logo is `BrandLogo(light: AppBrand.logoLight, dark: AppBrand.logoDark,
   semanticLabel: AppBrand.name)`. It follows the brightness of the theme, not the
-  background: on a dark brand color, such as `navigationBackground`, pass
-  `AppBrand.logoHorizontalDark` as both `light` and `dark`.
+  background. A brand color, such as `navigationBackground`, can be dark in one
+  brand and light in the next: on it, choose the logo by the color of its text and
+  pass it as both `light` and `dark`:
+  `AppBrand.onNavigationBackground == Colors.white ? AppBrand.logoHorizontalDark : AppBrand.logoLight`.
 
 ## First, find the app's theme
 
