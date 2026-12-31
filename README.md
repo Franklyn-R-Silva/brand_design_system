@@ -389,16 +389,19 @@ Add `--app-id` to put them in the native projects. It is off by default, as
 
 - **An app that is already in a store must keep its ID.** The stores do not let it
   change, and a phone installs the new ID as a second app, not as an update.
-- A brand without an `applicationId` fails and writes nothing, so the app cannot
-  keep the previous brand's ID. A bundle ID cannot have an underscore: if the
-  `applicationId` has one, the brand needs a `bundleId` too.
+- A brand without the ID of a platform that the app has, by its `android/` or
+  `ios/` folder, fails and writes nothing, so the app cannot keep the previous
+  brand's ID. A bundle ID cannot have an underscore: if the `applicationId` has
+  one, an app with iOS needs a `bundleId` too.
 - An iOS ID that extends the app's, such as `com.example.quillmoor.RunnerTests`,
-  keeps its suffix. On Android, `namespace` stays as it is, because the package of
-  `MainActivity` follows it.
+  keeps its suffix. A watch app's `INFOPLIST_KEY_WKCompanionAppBundleIdentifier`
+  gets the new ID too. On Android, `namespace` stays as it is, because the package
+  of `MainActivity` follows it.
 - A file whose ID is missing or is a variable, or with more than one app ID, as in
   an app with its own flavors, gets a warning and is left alone. So does an app
   with an `android/` or `ios/` folder but none of the files above, such as one
-  with a renamed Xcode project: set that ID by hand.
+  with a renamed Xcode project: set that ID by hand. `--check` cannot tell whether
+  that ID is the brand's, so with `--app-id` it exits with code 1.
 - If a script of the app has these keys in `ignoredKeys`, remove them from there:
   with `--app-id`, a key that is ignored is an error.
 - Services such as Firebase tie their files to the ID: replace
@@ -437,7 +440,8 @@ committed, as a GitHub Actions step:
 - run: dart run brand_design_system:generate --brand brands/lumen --out lib/app_brand.dart --check
 ```
 
-If you run the command with `--app-name` or `--app-id`, add it here too.
+If you run the command with `--app-name` or `--app-id`, add it here too. Leave
+`--app-id` out if the app has an ID that the command leaves alone.
 
 It also fails when `pubspec.yaml` does not declare a logo, the icon or a font of
 `AppBrand`, by its file or its folder, with or without

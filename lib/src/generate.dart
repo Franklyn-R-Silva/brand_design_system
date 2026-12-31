@@ -55,28 +55,26 @@ void generateBrand(
   try {
     // Brand.load validates everything before a single file is written.
     final brand = Brand.load(dir, keys: keys);
-    if (appId) {
+    for (final (platform, key, id) in [
+      ('android', BrandKey.applicationId, brand.applicationId),
+      ('ios', BrandKey.bundleId, brand.bundleId),
+    ]) {
+      if (!appId || !Directory(platform).existsSync()) continue;
       // Up to 0.4.0, a file with an ID of its own had to ignore its key.
-      for (final key in [BrandKey.applicationId, BrandKey.bundleId]) {
-        if (keys.ignoredKeys.contains(keys[key])) {
-          throw BrandException(
-            keys[key],
-            'in ignoredKeys, so --app-id cannot read it. Remove it from there',
-          );
-        }
-      }
-      // Without one, the app would keep the previous brand's.
-      if (brand.applicationId == null) {
+      if (keys.ignoredKeys.contains(keys[key])) {
         throw BrandException(
-          keys[BrandKey.applicationId],
-          'required by --app-id',
+          keys[key],
+          'in ignoredKeys, so --app-id cannot read it. Remove it from there',
         );
       }
-      if (brand.bundleId == null) {
+      // Without one, the app would keep the previous brand's.
+      if (id == null) {
         throw BrandException(
-          keys[BrandKey.bundleId],
-          'required by --app-id, as ${brand.applicationId} has an underscore, '
-          'which iOS does not accept',
+          keys[key],
+          brand.applicationId == null
+              ? 'required by --app-id'
+              : 'required by --app-id, as ${brand.applicationId} has an '
+                    'underscore, which iOS does not accept',
         );
       }
     }
@@ -119,6 +117,7 @@ void generateBrand(
         );
       }
     }
+    var idLeftAlone = false;
     // Also throws for whatever the run would refuse, before --out is created.
     final staleAssets = staleBrandAssets(
       brand,
@@ -129,6 +128,10 @@ void generateBrand(
       appName: appName,
       appId: appId,
       warn: stderr.writeln,
+      warnId: (warning) {
+        stderr.writeln(warning);
+        idLeftAlone = true;
+      },
     );
     // An .ico needs resizing, which this package has no dependency for.
     if (File('web/favicon.ico').existsSync()) {
@@ -159,7 +162,7 @@ void generateBrand(
         for (final path in staleAssets)
           if (uri(path) != uri(out)) path,
       ];
-      if (stale.isEmpty && undeclared.isEmpty) {
+      if (stale.isEmpty && undeclared.isEmpty && !idLeftAlone) {
         stdout.writeln('Brand $dir is up to date.');
         return;
       }
@@ -180,6 +183,13 @@ void generateBrand(
           stderr.writeln('  $path');
         }
         stderr.writeln('To update them, run the same command without --check.');
+      }
+      if (idLeftAlone) {
+        stderr.writeln(
+          'Brand $dir: the app ID was not checked, as the warnings above say, so '
+          "it can be another brand's. If you set it by hand, leave --app-id out "
+          'of --check.',
+        );
       }
       exitCode = 1;
       return;
