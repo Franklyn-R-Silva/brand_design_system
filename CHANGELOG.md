@@ -12,6 +12,11 @@
   with it, a brand without the ID of a platform that the app has is an error, and
   so is its key in `ignoredKeys`. With `--check` too, an ID that the command
   leaves alone is an error (#77).
+- `--brands <folder>`, in place of `--brand`, writes one flavor for each brand in
+  the folder, so `flutter build apk --flavor <id>` builds any of them from one
+  checkout. Each app has only its brand's values, images, icon, splash screen,
+  name and ID. Android only: it needs a `default-flavor` in `pubspec.yaml` and
+  brands without fonts. `--brand` works as before (#80).
 
 ## 0.4.0
 

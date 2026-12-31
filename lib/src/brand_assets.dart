@@ -10,6 +10,11 @@ import 'brand.dart';
 /// brand's logos, icons, splash images and fonts on every run.
 const String brandAssetsDir = 'assets/brand';
 
+/// The app folder with the files of [brand]: [brandAssetsDir], or its own folder
+/// there when it is one [flavor] of the app.
+String brandFolder(Brand brand, {required bool flavor}) =>
+    flavor ? '$brandAssetsDir/${brand.id}' : brandAssetsDir;
+
 /// The family name of the title font, the same for every brand.
 const String titleFontFamily = 'BrandTitle';
 
@@ -21,6 +26,12 @@ const _assetsEnd = '# END brand_design_system assets';
 
 const _fontsBegin = '# BEGIN brand_design_system fonts';
 const _fontsEnd = '# END brand_design_system fonts';
+
+const _flavorsBegin = '// BEGIN brand_design_system flavors';
+const _flavorsEnd = '// END brand_design_system flavors';
+
+// The pair with something in between.
+final _filledFlavors = RegExp('$_flavorsBegin\\s+(?!$_flavorsEnd)\\S');
 
 const _yamlHeader = '# Written by `dart run brand_design_system:generate`';
 
@@ -177,13 +188,15 @@ String _editAttribute(
   return text == old ? match[0]! : '${match[1]}${match[2]}"$text"';
 });
 
+/// The name of [brand] as an `android:label`, where Android reads \ as an escape
+/// and a first @ or ? as a reference, and Gradle reads ${ as a placeholder.
+String _androidLabel(Brand brand) => brand.shortName.replaceAllMapped(
+  RegExp(r'\\|^[@?]|\$(?=\{)'),
+  (match) => match[0] == r'$' ? r'\u0024' : '\\${match[0]}',
+);
+
 String _nameAndroid(String xml, Brand brand, void Function(String) warn) {
-  // In a label, Android reads \ as an escape and a first @ or ? as a
-  // reference, and Gradle reads ${ as a placeholder.
-  final label = brand.shortName.replaceAllMapped(
-    RegExp(r'\\|^[@?]|\$(?=\{)'),
-    (match) => match[0] == r'$' ? r'\u0024' : '\\${match[0]}',
-  );
+  final label = _androidLabel(brand);
   var found = false;
   final after = xml.replaceAllMapped(_applicationTag, (match) {
     final tag = match[0]!;
@@ -416,51 +429,89 @@ Set<String> _images(Brand brand) => {
 
 /// The entries of `flutter: assets:` for [brand], between the pair of marker
 /// comments that [updateAssets] looks for, to paste in `pubspec.yaml` once.
-String assetsBlock(Brand brand) =>
-    updateAssets(brand, '    $_assetsBegin\n    $_assetsEnd')!;
+/// With [flavors], as [updateAssets].
+String assetsBlock(Brand brand, {List<Brand>? flavors}) => updateAssets(
+  brand,
+  '    $_assetsBegin\n    $_assetsEnd',
+  flavors: flavors,
+)!;
 
 /// [pubspec] with the lines between its marker comments replaced by the images
 /// of [brand] that `AppBrand` names, or null when it has no markers: the app
-/// did not opt in.
+/// did not opt in. With [flavors], they are the images of all of these brands,
+/// each only for its own flavor.
 ///
 /// Throws a [FileSystemException] when the markers are not one pair in order.
-String? updateAssets(Brand brand, String pubspec) =>
-    _updateBlock(pubspec, _assetsBegin, _assetsEnd, [
-      // Every Flutter reads a `path:` as it is. A plain string is a URI for the
-      // newer ones only, so a name with a `#` would not work in all of them.
-      for (final image in _images(brand))
-        '- path: ${jsonEncode('$brandAssetsDir/$image')}',
-    ]);
+String? updateAssets(
+  Brand brand,
+  String pubspec, {
+  List<Brand>? flavors,
+}) => _updateBlock(pubspec, _assetsBegin, _assetsEnd, [
+  // Every Flutter reads a `path:` as it is. A plain string is a URI for the
+  // newer ones only, so a name with a `#` would not work in all of them.
+  for (final brand in flavors ?? [brand])
+    for (final image in _images(brand)) ...[
+      '- path: ${jsonEncode('${brandFolder(brand, flavor: flavors != null)}/$image')}',
+      if (flavors != null) '  flavors: ["${brand.id}"]',
+    ],
+]);
 
-/// The paths in `AppBrand` for [brand] that [pubspec] does not declare, by file
-/// or by folder, in its `flutter:` section.
+/// The `flutter:` section of [pubspec].
 ///
 /// Throws a [FormatException] when [pubspec] is not valid YAML.
-List<String> undeclaredAssets(Brand brand, String pubspec) {
+Object? _flutterSection(String pubspec) {
   final yaml = loadYaml(pubspec, sourceUrl: Uri(path: 'pubspec.yaml'));
-  final flutter = yaml is Map ? yaml['flutter'] : null;
+  return yaml is Map ? yaml['flutter'] : null;
+}
+
+/// The flavor of a build without `--flavor`, which [pubspec] sets.
+///
+/// Throws a [FormatException] when [pubspec] is not valid YAML.
+Object? defaultFlavor(String pubspec) => switch (_flutterSection(pubspec)) {
+  final Map<Object?, Object?> flutter => flutter['default-flavor'],
+  _ => null,
+};
+
+/// The paths in `AppBrand` for [brand] that [pubspec] does not declare, by file
+/// or by folder, in its `flutter:` section. For a [flavor], a path counts only
+/// if it is declared for that flavor alone.
+///
+/// Throws a [FormatException] when [pubspec] is not valid YAML.
+List<String> undeclaredAssets(
+  Brand brand,
+  String pubspec, {
+  bool flavor = false,
+}) {
+  final flutter = _flutterSection(pubspec);
   List<Object?> list(Object? map, String key) =>
       switch (map is Map ? map[key] : null) {
         final List<Object?> list => list,
         _ => const [],
       };
-  final declared = {
+  final declared = <(String, List<Object?>)>[
     for (final entry in list(flutter, 'assets'))
-      entry is Map ? entry['path'] : entry,
+      if (entry is Map ? entry['path'] : entry case final String path)
+        (path, list(entry, 'flavors')),
     for (final family in list(flutter, 'fonts'))
       for (final font in list(family, 'fonts'))
-        if (font is Map) font['asset'],
-  }.whereType<String>().toSet();
-  final uris = {for (final path in declared) ?Uri.tryParse(path)};
-  bool isDeclared(String path) =>
-      declared.contains(path) ||
-      uris.contains(Uri(pathSegments: path.split('/')));
+        if (font is Map)
+          if (font['asset'] case final String path) (path, const []),
+  ];
+  bool isDeclared(String path) {
+    final paths = {path, path.substring(0, path.lastIndexOf('/') + 1)};
+    final uris = {for (final e in paths) Uri(pathSegments: e.split('/'))};
+    final found = declared.where(
+      (e) => paths.contains(e.$1) || uris.contains(Uri.tryParse(e.$1)),
+    );
+    return found.isNotEmpty &&
+        (!flavor ||
+            found.every((e) => e.$2.length == 1 && e.$2.single == brand.id));
+  }
+
+  final folder = brandFolder(brand, flavor: flavor);
   return [
     for (final file in {..._images(brand), ...brand.fontFiles})
-      if ('$brandAssetsDir/$file' case final path
-          when !isDeclared(path) &&
-              !isDeclared(path.substring(0, path.lastIndexOf('/') + 1)))
-        path,
+      if (!isDeclared('$folder/$file')) '$folder/$file',
   ];
 }
 
@@ -495,21 +546,71 @@ String? updateFonts(Brand brand, String pubspec) {
 }
 
 /// [pubspec] with both blocks of [brand], [updateAssets] and [updateFonts],
-/// where it has their markers.
-String updatePubspec(Brand brand, String pubspec) {
-  final updated = updateAssets(brand, pubspec) ?? pubspec;
+/// where it has their markers. With [flavors], as [updateAssets].
+String updatePubspec(Brand brand, String pubspec, {List<Brand>? flavors}) {
+  final updated = updateAssets(brand, pubspec, flavors: flavors) ?? pubspec;
   return updateFonts(brand, updated) ?? updated;
 }
 
-/// [pubspec] with the lines between the comments [beginMarker] and [endMarker]
-/// replaced by [block], at their indentation, or null when it has neither.
+// With both, Gradle reads the first.
+const _gradleFiles = [
+  'android/app/build.gradle',
+  'android/app/build.gradle.kts',
+];
+
+/// The path in [app] of the app's Gradle file.
+///
+/// Throws a [FileSystemException] without one.
+String gradleFile(String app) => _gradleFiles.firstWhere(
+  (path) => File('$app/$path').existsSync(),
+  orElse: () => throw const FileSystemException(
+    'not found, and --brands is for Android only',
+    'android/app/build.gradle(.kts)',
+  ),
+);
+
+/// The flavors of [brands] between the pair of marker comments that
+/// [updateFlavors] looks for, to paste in the `android` block of a Gradle file
+/// once.
+String flavorsBlock(List<Brand> brands) =>
+    updateFlavors(brands, '    $_flavorsBegin\n    $_flavorsEnd', path: '')!;
+
+/// [gradle], the Gradle file at [path], with the lines between its marker
+/// comments replaced by one flavor for each of [brands], with its ID and its
+/// name, or null when it has no markers.
+///
+/// Throws a [FileSystemException] when the markers are not one pair in order.
+String? updateFlavors(
+  List<Brand> brands,
+  String gradle, {
+  required String path,
+}) => _updateBlock(gradle, _flavorsBegin, _flavorsEnd, path: path, [
+  // Both Kotlin and Groovy.
+  'flavorDimensions += "brand"',
+  'productFlavors {',
+  for (final brand in brands) ...[
+    '    create("${brand.id}") {',
+    '        dimension = "brand"',
+    '        applicationId = "${brand.applicationId}"',
+    // JSON escapes are valid in both, which also need $ escaped.
+    '        manifestPlaceholders["appName"] = '
+        '${jsonEncode(_androidLabel(brand)).replaceAll(r'$', r'\$')}',
+    '    }',
+  ],
+  '}',
+]);
+
+/// [text], the file at [path], with the lines between the comments
+/// [beginMarker] and [endMarker] replaced by [block], at their indentation, or
+/// null when it has neither.
 String? _updateBlock(
-  String pubspec,
+  String text,
   String beginMarker,
   String endMarker,
-  List<String> block,
-) {
-  final lines = pubspec.split('\n');
+  List<String> block, {
+  String path = 'pubspec.yaml',
+}) {
+  final lines = text.split('\n');
   List<int> find(String marker) => [
     for (final (i, line) in lines.indexed)
       if (line.trim() == marker) i,
@@ -520,11 +621,11 @@ String? _updateBlock(
   if (begin.length != 1 || end.length != 1 || end.single < begin.single) {
     throw FileSystemException(
       'needs one "$beginMarker" line and, after it, one "$endMarker" line',
-      'pubspec.yaml',
+      path,
     );
   }
   final marker = lines[begin.single];
-  final indent = marker.substring(0, marker.indexOf('#'));
+  final indent = marker.substring(0, marker.indexOf(beginMarker));
   final eol = marker.endsWith('\r') ? '\r' : '';
   lines.replaceRange(begin.single + 1, end.single, [
     for (final line in block) '$indent$line$eol',
@@ -562,15 +663,49 @@ void writeBrandAssets(
   bool appName = false,
   bool appId = false,
 }) {
-  final (:files, :old) = _plan(
-    brand,
-    dir: dir,
+  _apply(
+    app,
+    _plan(
+      brand,
+      dir: dir,
+      app: app,
+      nativeSplash: nativeSplash,
+      launcherIcons: launcherIcons,
+      appName: appName,
+      appId: appId,
+    ),
+  );
+}
+
+/// Copies [brands], by their brand folder, into the app at [app], one flavor
+/// for each, on Android only.
+///
+/// The files of each brand go to its [brandFolder], and it gets its own
+/// `flutter_launcher_icons-<id>.yaml` and `flutter_native_splash-<id>.yaml`,
+/// with [launcherIcons] and [nativeSplash] on top. The ones that an earlier run
+/// wrote for another brand, or for one brand alone, are deleted. The images go
+/// to a `pubspec.yaml` with the markers, as [updatePubspec] does, and the
+/// flavors to a Gradle file with them, as [updateFlavors] does.
+///
+/// Throws a [FileSystemException] when [writeBrandAssets] would.
+void writeFlavorAssets(
+  Map<String, Brand> brands, {
+  required String app,
+  Map<String, Object?> nativeSplash = const {},
+  Map<String, Object?> launcherIcons = const {},
+}) => _apply(
+  app,
+  _planFlavors(
+    brands,
     app: app,
     nativeSplash: nativeSplash,
     launcherIcons: launcherIcons,
-    appName: appName,
-    appId: appId,
-  );
+  ),
+);
+
+/// Leaves in [app] what [plan] has.
+void _apply(String app, _Plan plan) {
+  final (:files, :old) = plan;
   final out = Directory('$app/$brandAssetsDir');
   if (out.existsSync()) out.deleteSync(recursive: true);
   for (final entity in old) {
@@ -601,8 +736,9 @@ List<String> staleBrandAssets(
   bool appId = false,
   void Function(String warning)? warn,
   void Function(String warning)? warnId,
-}) {
-  final (:files, :old) = _plan(
+}) => _stale(
+  app,
+  _plan(
     brand,
     dir: dir,
     app: app,
@@ -612,7 +748,29 @@ List<String> staleBrandAssets(
     appId: appId,
     warn: warn,
     warnId: warnId,
-  );
+  ),
+);
+
+/// The paths, relative to [app], that [writeFlavorAssets] would create, change
+/// or delete, as [staleBrandAssets].
+List<String> staleFlavorAssets(
+  Map<String, Brand> brands, {
+  required String app,
+  Map<String, Object?> nativeSplash = const {},
+  Map<String, Object?> launcherIcons = const {},
+}) => _stale(
+  app,
+  _planFlavors(
+    brands,
+    app: app,
+    nativeSplash: nativeSplash,
+    launcherIcons: launcherIcons,
+  ),
+);
+
+/// The paths, relative to [app], that differ from [plan], sorted.
+List<String> _stale(String app, _Plan plan) {
+  final (:files, :old) = plan;
   bool upToDate(String path, List<int> bytes) {
     final file = File('$app/$path');
     if (!file.existsSync()) return false;
@@ -638,21 +796,20 @@ List<String> staleBrandAssets(
   ]..sort();
 }
 
-/// What a run leaves in [app]: the content of each file, by its path relative
-/// to [app], and the old files, from an earlier run, to delete before that.
-({Map<String, List<int>> files, List<FileSystemEntity> old}) _plan(
+/// What a run leaves in the app: the content of each file, by its path relative
+/// to the app, and the old files, from an earlier run, to delete before that.
+typedef _Plan = ({Map<String, List<int>> files, List<FileSystemEntity> old});
+
+/// The content of the files of [brand], from the folder [dir], that the app and
+/// the two tools read, by their path in [folder], a folder of the app at [app].
+///
+/// Throws a [FileSystemException] when one is inside [brandAssetsDir].
+Map<String, List<int>> _brandFiles(
   Brand brand, {
   required String dir,
   required String app,
-  required Map<String, Object?> nativeSplash,
-  required Map<String, Object?> launcherIcons,
-  required bool appName,
-  required bool appId,
-  void Function(String warning)? warn,
-  void Function(String warning)? warnId,
+  required String folder,
 }) {
-  final files = <String, List<int>>{};
-  final old = <FileSystemEntity>[];
   final assets = {
     ..._images(brand),
     brand.appIconForeground,
@@ -675,15 +832,36 @@ List<String> staleBrandAssets(
         );
       }
     }
-    old.addAll(
-      out
-          .listSync(recursive: true, followLinks: false)
-          .where((e) => e is! Directory),
-    );
   }
-  for (final path in assets) {
-    files['$brandAssetsDir/$path'] = File('$dir/$path').readAsBytesSync();
-  }
+  return {
+    for (final path in assets)
+      '$folder/$path': File('$dir/$path').readAsBytesSync(),
+  };
+}
+
+/// Every file in [brandAssetsDir] of [app], which a run empties.
+Iterable<FileSystemEntity> _oldAssets(String app) {
+  final out = Directory('$app/$brandAssetsDir');
+  return out.existsSync()
+      ? out
+            .listSync(recursive: true, followLinks: false)
+            .where((e) => e is! Directory)
+      : const [];
+}
+
+_Plan _plan(
+  Brand brand, {
+  required String dir,
+  required String app,
+  required Map<String, Object?> nativeSplash,
+  required Map<String, Object?> launcherIcons,
+  required bool appName,
+  required bool appId,
+  void Function(String warning)? warn,
+  void Function(String warning)? warnId,
+}) {
+  final files = _brandFiles(brand, dir: dir, app: app, folder: brandAssetsDir);
+  final old = [..._oldAssets(app)];
 
   // An app without the web platform has no web/ folder, and gets none.
   final web = Directory('$app/web');
@@ -743,55 +921,165 @@ List<String> staleBrandAssets(
   }
 
   // flutter_launcher_icons crashes on a platform the app does not have.
-  String asset(String path) => '$brandAssetsDir/$path';
-  String color(BrandKey key) => '#${hexColor(brand.colors[key]!)}';
+  final color = '#${hexColor(brand.colors[BrandKey.brand600]!)}';
   files['flutter_launcher_icons.yaml'] = _toolYaml('flutter_launcher_icons', {
     'android': has('android'),
     'ios': has('ios'),
     'remove_alpha_ios': true,
-    'image_path': asset(brand.appIcon),
-    // Without these two, Android 8 and newer keep the last brand's icon.
-    'adaptive_icon_foreground': asset(brand.appIconForeground),
-    'adaptive_icon_background': '#${hexColor(brand.appIconBackground)}',
+    ..._icons(brand, brandAssetsDir),
     'web': {
       'generate': true,
-      'image_path': asset(brand.appIcon),
-      'background_color': color(BrandKey.brand600),
-      'theme_color': color(BrandKey.brand600),
+      'image_path': '$brandAssetsDir/${brand.appIcon}',
+      'background_color': color,
+      'theme_color': color,
     },
   }, launcherIcons);
-  final splashImageAndroid12 = brand.splashImageAndroid12;
-  files['flutter_native_splash.yaml'] = _toolYaml('flutter_native_splash', {
-    'color': color(BrandKey.splashBackground),
-    'image': asset(brand.splashImage),
-    'color_dark': color(BrandKey.splashBackgroundDark),
-    'android_12': {
-      'color': color(BrandKey.splashBackground),
-      if (splashImageAndroid12 != null) 'image': asset(splashImageAndroid12),
-      'color_dark': color(BrandKey.splashBackgroundDark),
-    },
-  }, nativeSplash);
-  for (final name in [
-    'flutter_launcher_icons.yaml',
-    'flutter_native_splash.yaml',
-  ]) {
-    final file = File('$app/$name');
-    final current = file.existsSync() ? file.readAsStringSync() : '';
-    if (current.isNotEmpty && !current.startsWith(_yamlHeader)) {
+  files['flutter_native_splash.yaml'] = _toolYaml(
+    'flutter_native_splash',
+    _splash(brand, brandAssetsDir),
+    nativeSplash,
+  );
+  _checkToolYamls(files, app);
+  _edit(files, app, 'pubspec.yaml', (yaml) => updatePubspec(brand, yaml));
+  return (files: files, old: old);
+}
+
+final _toolYamlName = RegExp(
+  r'^flutter_(launcher_icons|native_splash)(-.*)?\.yaml$',
+);
+
+/// Whether [file], a configuration file of the two tools, is the app's own.
+bool _isOwn(File file) {
+  final text = file.existsSync() ? file.readAsStringSync() : '';
+  return text.isNotEmpty && !text.startsWith(_yamlHeader);
+}
+
+/// Throws a [FileSystemException] when [files] would replace a configuration
+/// file of the two tools that is the app's own.
+void _checkToolYamls(Map<String, List<int>> files, String app) {
+  for (final name in files.keys.where(_toolYamlName.hasMatch)) {
+    if (_isOwn(File('$app/$name'))) {
       throw FileSystemException(
         'not a file this wrote; move or delete it, to be replaced',
         name,
       );
     }
   }
-  final pubspec = File('$app/pubspec.yaml');
-  if (pubspec.existsSync()) {
-    final before = pubspec.readAsStringSync();
-    final after = updatePubspec(brand, before);
-    // Left out when up to date: a newer pubspec.yaml makes pub resolve again.
-    if (after != before) {
-      files['pubspec.yaml'] = utf8.encode(after);
-    }
-  }
-  return (files: files, old: old);
 }
+
+/// Adds to [files] the text file of [app] at [path], if it has one, changed by
+/// [edit], which returns null to leave it alone.
+void _edit(
+  Map<String, List<int>> files,
+  String app,
+  String path,
+  String? Function(String text) edit,
+) {
+  final file = File('$app/$path');
+  if (!file.existsSync()) return;
+  final before = file.readAsStringSync();
+  final after = edit(before) ?? before;
+  // Left out when up to date: a newer pubspec.yaml makes pub resolve again.
+  if (after != before) files[path] = utf8.encode(after);
+}
+
+/// The entries of `flutter_launcher_icons` that every mode has for [brand], whose
+/// files are in [folder].
+Map<String, Object?> _icons(Brand brand, String folder) => {
+  'image_path': '$folder/${brand.appIcon}',
+  // Without these two, Android 8 and newer keep the last brand's icon.
+  'adaptive_icon_foreground': '$folder/${brand.appIconForeground}',
+  'adaptive_icon_background': '#${hexColor(brand.appIconBackground)}',
+};
+
+/// The entries of `flutter_native_splash` for [brand], whose files are in
+/// [folder].
+Map<String, Object?> _splash(Brand brand, String folder) {
+  final light = '#${hexColor(brand.colors[BrandKey.splashBackground]!)}';
+  final dark = '#${hexColor(brand.colors[BrandKey.splashBackgroundDark]!)}';
+  final android12 = brand.splashImageAndroid12;
+  return {
+    'color': light,
+    'image': '$folder/${brand.splashImage}',
+    'color_dark': dark,
+    'android_12': {
+      'color': light,
+      if (android12 != null) 'image': '$folder/$android12',
+      'color_dark': dark,
+    },
+  };
+}
+
+/// What [writeFlavorAssets] leaves in [app].
+_Plan _planFlavors(
+  Map<String, Brand> brands, {
+  required String app,
+  required Map<String, Object?> nativeSplash,
+  required Map<String, Object?> launcherIcons,
+}) {
+  final flavors = [...brands.values];
+  final files = <String, List<int>>{};
+  for (final MapEntry(key: dir, value: brand) in brands.entries) {
+    final folder = brandFolder(brand, flavor: true);
+    files.addAll(_brandFiles(brand, dir: dir, app: app, folder: folder));
+    // Android only: every flavor would write the same files of the web.
+    files['flutter_launcher_icons-${brand.id}.yaml'] = _toolYaml(
+      'flutter_launcher_icons',
+      {'android': true, 'ios': false, ..._icons(brand, folder)},
+      launcherIcons,
+    );
+    files['flutter_native_splash-${brand.id}.yaml'] = _toolYaml(
+      'flutter_native_splash',
+      {'ios': false, 'web': false, ..._splash(brand, folder)},
+      nativeSplash,
+    );
+  }
+  _checkToolYamls(files, app);
+  _edit(
+    files,
+    app,
+    'pubspec.yaml',
+    (yaml) => updatePubspec(flavors.first, yaml, flavors: flavors),
+  );
+  final gradle = gradleFile(app);
+  _edit(
+    files,
+    app,
+    gradle,
+    (text) => updateFlavors(flavors, text, path: gradle),
+  );
+  return (
+    files: files,
+    old: [
+      ..._oldAssets(app),
+      for (final file in Directory(app).listSync().whereType<File>())
+        if (_toolYamlName.hasMatch(file.uri.pathSegments.last) && !_isOwn(file))
+          file,
+    ],
+  );
+}
+
+/// The `android:label` of the `<application>` in the Android manifest [xml], or
+/// null without one.
+String? androidLabel(String xml) {
+  String? found;
+  for (final match in _applicationTag.allMatches(xml)) {
+    if (match[0]!.startsWith('<!--')) continue;
+    _editAttribute(match[0]!, 'android:label', (label) => found = label);
+  }
+  return found;
+}
+
+/// The files of [app] with the flavors of an earlier run of `--brands`, by
+/// their path relative to [app], sorted.
+List<String> flavorFiles(String app) => [
+  for (final file in Directory(app).listSync().whereType<File>())
+    if (file.uri.pathSegments.last case final name
+        when _toolYamlName.firstMatch(name)?[2] != null && !_isOwn(file))
+      name,
+  for (final path in _gradleFiles)
+    if (File('$app/$path') case final file
+        when file.existsSync() &&
+            _filledFlavors.hasMatch(latin1.decode(file.readAsBytesSync())))
+      path,
+]..sort();

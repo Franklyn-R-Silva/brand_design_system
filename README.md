@@ -19,6 +19,7 @@ becomes the app's colors, theme, logo and fonts, chosen at build time.**
 [Generate the brand](#generate-the-brand) ·
 [Use it in the app](#use-the-brand-in-the-app) ·
 [Switch brands](#switch-brands) ·
+[Flavors](#build-every-brand-from-one-checkout) ·
 [Recipes](#recipes) ·
 [Design tokens](#take-the-colors-from-design-tokens)
 
@@ -164,7 +165,7 @@ These keys are optional:
 | Key | What it is | Default |
 |---|---|---|
 | `shortName`, `company` | The name under the icon, which [`--app-name`](#name-the-app-after-the-brand) writes, and the company's name | `name` |
-| `applicationId` | The app's ID on Android, such as `com.example.lumen`, which [`--app-id`](#give-each-brand-its-own-app-id) writes | None |
+| `applicationId` | The app's ID on Android, such as `com.example.lumen`, which [`--app-id`](#give-each-brand-its-own-app-id) and [`--brands`](#build-every-brand-from-one-checkout) write, and need | None |
 | `bundleId` | The app's bundle ID on iOS, which `--app-id` writes too | `applicationId`, unless it has a `_` |
 | `brand200`, `brand300`, `brand400` | The middle of the scale | An even step between the closest colors that are set |
 | `navigationBackground` | The navigation background | `brand600` |
@@ -710,9 +711,10 @@ void main() => runApp(
 
 ## Switch brands
 
-Each brand has its own folder in `brands/`, outside the app's assets, and the app
-holds one brand at a time. To switch, run the same three commands with the other
-folder:
+Each brand has its own folder in `brands/`, outside the app's assets. With
+`--brand`, the app holds one brand at a time; on Android, it can also hold all of
+them, with [one flavor for each](#build-every-brand-from-one-checkout). To switch,
+run the same three commands with the other folder:
 
 ```sh
 dart run brand_design_system:generate --brand brands/quillmoor --out lib/app_brand.dart &&
@@ -747,11 +749,88 @@ What to commit:
   app builds right after a clone and
   [`--check`](#check-the-generated-files-in-ci) passes.
 - **If CI builds every brand:** run the three commands before each
-  `flutter build`, and do not commit the result of a switch.
+  `flutter build`, and do not commit the result of a switch. On Android,
+  [flavors](#build-every-brand-from-one-checkout) need only one run.
 
 Without `--app-id`, the command does not change what makes each brand a separate
 app in the stores: the application ID and the bundle ID. It never changes the
 signing or the files of services such as Firebase, which must match the ID.
+
+## Build every brand from one checkout
+
+On Android, each brand can be a
+[flavor](https://docs.flutter.dev/deployment/flavors) of the app. Pass the folder
+that has all the brand folders to `--brands`, in place of `--brand`:
+
+```sh
+dart run brand_design_system:generate --brands brands --out lib/app_brand.dart &&
+  dart run flutter_launcher_icons &&
+  dart run flutter_native_splash:create --all-flavors
+
+flutter run --flavor quillmoor
+flutter build appbundle --flavor lumen
+```
+
+`--all-flavors` needs `flutter_native_splash` 2.4.4 or newer. The app needs this,
+once:
+
+1. In `pubspec.yaml`, the brand of a build without `--flavor`, and
+   [the markers of the images](#declare-the-images), which then get the images of
+   every brand, each only for its own flavor. Without a `default-flavor` that is
+   the `id` of a brand, the command fails and writes nothing.
+
+   ```yaml
+   flutter:
+     default-flavor: lumen
+     assets:
+       # BEGIN brand_design_system assets
+       # END brand_design_system assets
+   ```
+
+2. In the `android` block of `android/app/build.gradle.kts` or `build.gradle`,
+   these comments, which get a flavor for each brand, with its `applicationId` and
+   `shortName`. Without them, the command prints the block to paste, and `--check`
+   fails.
+
+   ```kotlin
+   // BEGIN brand_design_system flavors
+   // END brand_design_system flavors
+   ```
+
+3. In `android/app/src/main/AndroidManifest.xml`, `android:label="${appName}"` in
+   `<application>`, which reads that name. With another label, the command warns,
+   and `--check` fails unless it is a reference, such as `@string/app_name`, which
+   can have a name for each flavor.
+
+`AppBrand` is the same class, and its values are still `const`: Flutter's
+`appFlavor` picks the brand. `flutter test --flavor lumen` tests one of them. A
+flavor that is not one of the brands does not compile, so no app gets the values
+of another client.
+
+- **What each brand needs.** An `applicationId`, and an `id` that can be the name
+  of a flavor: letters, digits and `_`, starting with a letter, but not with
+  `test`. Neither can repeat. Otherwise, the command names the brand and the key
+  and writes nothing.
+- **No fonts.** A brand with `fonts` is an error: `pubspec.yaml` cannot limit a
+  font to one flavor, so it would ship in the apps of the other clients too.
+- **Android only.** iOS and the web keep `--brand`, and the command does not
+  change `ios/` or `web/`. The two modes write the same files, so do not use both
+  in one checkout: `--brand` warns when it finds the files of `--brands`. To go
+  back to `--brand`, remove the `default-flavor`, the lines between the flavor
+  markers and the `flutter_launcher_icons-<id>.yaml` and
+  `flutter_native_splash-<id>.yaml` files, and put a name in `android:label`.
+- **An app that used `--brand`.** `flutter_launcher_icons` and
+  `flutter_native_splash` left the images of the last brand in
+  `android/app/src/main/res/`, which goes into every app. Delete them there: they
+  now write to `android/app/src/<id>/res/`. The command warns until you do.
+- **A removed brand.** Delete its folder and run the command again: its flavor, its
+  assets and its two yaml files go away. `android/app/src/<id>/`, from the two
+  tools, is yours to delete.
+- **The other options.** `--check` and `--fail-on-contrast` cover all the brands,
+  and each message says which one it is about. `--app-name` and `--app-id` are not
+  accepted, as every flavor has its own name and ID. In
+  [a script](#keep-your-own-icon-and-splash-settings), `nativeSplash` and
+  `launcherIcons` apply to every brand.
 
 ## Recipes
 

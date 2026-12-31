@@ -19,15 +19,53 @@ const String generatedHeader =
 /// The web loading logo is left out: it is copied to `web/`, not to the
 /// assets. So are the adaptive icon and the splash images, which only
 /// `flutter_launcher_icons` and `flutter_native_splash` read.
-String brandConstants(Brand brand) {
+///
+/// With [flavors], the brands of `--brands`, each value is the one of the brand
+/// that Flutter's `appFlavor` names. [brand], one of them, is the app's
+/// `default-flavor`, which a build without a flavor gets.
+String brandConstants(Brand brand, {List<Brand>? flavors}) {
   // JSON escapes are valid in a Dart string, which also needs $ escaped.
   String string(String text) => jsonEncode(text).replaceAll(r'$', r'\$');
-  String asset(String? path) =>
-      path == null ? 'null' : string('$brandAssetsDir/$path');
+  final others = [
+    for (final other in flavors ?? const <Brand>[])
+      if (other.id != brand.id) other,
+  ];
+  String value(String Function(Brand brand) of) => [
+    for (final other in others)
+      if (of(other) != of(brand)) 'id == ${string(other.id)} ? ${of(other)} : ',
+    of(brand),
+  ].join();
+  String asset(String? Function(Brand brand) path) => value(
+    (brand) => switch (path(brand)) {
+      null => 'null',
+      final path => string(
+        '${brandFolder(brand, flavor: flavors != null)}/$path',
+      ),
+    },
+  );
   String weights(List<BrandFont> fonts) => [
     for (final font in fonts)
       if (!font.italic) 'FontWeight.w${font.weight}',
   ].join(', ');
+  final id = string(brand.id);
+  final ids = [
+    for (final other in others)
+      '      appFlavor == ${string(other.id)} ? ${string(other.id)} :\n',
+  ].join();
+  final start = flavors == null
+      ? '''
+/// The brand this app was generated for.
+abstract final class AppBrand {
+  static const String id = $id;'''
+      : '''
+import 'package:flutter/services.dart' show appFlavor;
+
+/// The brand of the build's flavor, or ${brand.id} without one. With a flavor that
+/// is not a brand, the app does not compile.
+abstract final class AppBrand {
+  static const String id =
+$ids      appFlavor == $id || appFlavor == null ? $id :
+      "the flavor is not one of the brands" as Never;''';
   final out = StringBuffer('''
 $generatedHeader or a script
 // that calls it; edits are overwritten.
@@ -35,42 +73,41 @@ $generatedHeader or a script
 // ignore_for_file: type=lint
 import 'dart:ui' show Color, FontWeight;
 
-/// The brand this app was generated for.
-abstract final class AppBrand {
-  static const String id = ${string(brand.id)};
-  static const String name = ${string(brand.name)};
-  static const String shortName = ${string(brand.shortName)};
-  static const String company = ${string(brand.company)};
+$start
+  static const String name = ${value((brand) => string(brand.name))};
+  static const String shortName = ${value((brand) => string(brand.shortName))};
+  static const String company = ${value((brand) => string(brand.company))};
 
 ''');
-  for (final MapEntry(:key, :value) in brand.colors.entries) {
-    out.writeln(
-      '  static const Color ${key.name} = Color(0xFF${hexColor(value)});',
-    );
+  String color(int rgb) => 'Color(0xFF${hexColor(rgb)})';
+  for (final key in brand.colors.keys) {
+    final code = value((brand) => color(brand.colors[key]!));
+    out.writeln('  static const Color ${key.name} = $code;');
   }
   out.writeln();
-  for (final MapEntry(:key, :value) in brand.colors.entries) {
+  for (final key in brand.colors.keys) {
     final name = 'on${_capitalized(key.name)}';
-    final hex = hexColor(readableTextOn(value));
-    out.writeln('  static const Color $name = Color(0xFF$hex);');
+    final code = value((brand) => color(readableTextOn(brand.colors[key]!)));
+    out.writeln('  static const Color $name = $code;');
   }
   for (final MapEntry(key: scale, value: steps) in brand.scales.entries) {
     out.writeln();
-    for (final MapEntry(:key, :value) in steps.entries) {
+    for (final key in steps.keys) {
       final name = '${scale.name}${_capitalized(key)}';
-      out.writeln('  static const double $name = $value;');
+      final code = value((brand) => '${brand.scales[scale]![key]}');
+      out.writeln('  static const double $name = $code;');
     }
   }
   out.write('''
 
-  static const String logoLight = ${asset(brand.logoLight)};
-  static const String logoDark = ${asset(brand.logoDark)};
-  static const String logoHorizontalDark = ${asset(brand.logoHorizontalDark)};
-  static const String? logoDocument = ${asset(brand.logoDocument)};
-  static const String? logoSymbol = ${asset(brand.logoSymbol)};
-  static const String? logoSymbolDark = ${asset(brand.logoSymbolDark)};
-  static const String appIcon = ${asset(brand.appIcon)};
-  static const List<String> fonts = [${brand.fontFiles.map(asset).join(', ')}];
+  static const String logoLight = ${asset((brand) => brand.logoLight)};
+  static const String logoDark = ${asset((brand) => brand.logoDark)};
+  static const String logoHorizontalDark = ${asset((brand) => brand.logoHorizontalDark)};
+  static const String? logoDocument = ${asset((brand) => brand.logoDocument)};
+  static const String? logoSymbol = ${asset((brand) => brand.logoSymbol)};
+  static const String? logoSymbolDark = ${asset((brand) => brand.logoSymbolDark)};
+  static const String appIcon = ${asset((brand) => brand.appIcon)};
+  static const List<String> fonts = [${brand.fontFiles.map((file) => asset((_) => file)).join(', ')}];
 
   static const String titleFontFamily = '$titleFontFamily';
   static const List<FontWeight> titleFontWeights = [${weights(brand.titleFonts)}];
