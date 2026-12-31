@@ -627,6 +627,23 @@ android {
         );
       });
 
+      test("changes a watch app's reference to the app", () {
+        String project(String id) =>
+            configuration(id) +
+            configuration(
+              '$id.watchkitapp',
+              '\n\t\t\t\t'
+                  'INFOPLIST_KEY_WKCompanionAppBundleIdentifier = $id;',
+            );
+        writeIds('com.example.lumen');
+        write(xcode, project('a.b'));
+
+        runGenerate(['--app-id']);
+
+        expect(err.lines, isEmpty);
+        expect(read(xcode), project('com.example.lumen'));
+      });
+
       for (final (before, after) in [
         ('applicationId "a.b"', 'applicationId "com.example.lumen"'),
         ("applicationId 'a.b'\r\n", "applicationId 'com.example.lumen'\r\n"),
@@ -661,6 +678,8 @@ android {
         );
       });
 
+      final notChecked = startsWith('Brand .: the app ID was not checked');
+
       for (final (path, text, warning) in [
         (kotlin, 'applicationId = appId', 'not a plain string'),
         (kotlin, r'applicationId = "a.$flavor"', r'"a.$flavor"'),
@@ -687,6 +706,14 @@ android {
               '${configuration('a.b.widget')}',
           'no PRODUCT_BUNDLE_IDENTIFIER',
         ),
+        (
+          xcode,
+          // The watch app's ID is there, and its reference is not its ID.
+          '${configuration('a.b')}buildSettings = {\n'
+              '\tINFOPLIST_FILE = Watch/Info.plist;\n'
+              '\tINFOPLIST_KEY_WKCompanionAppBundleIdentifier = a.b;\n};\n',
+          'no PRODUCT_BUNDLE_IDENTIFIER',
+        ),
       ]) {
         test('leaves alone and warns: $path, $warning', () {
           writeIds('com.example.lumen');
@@ -702,8 +729,11 @@ android {
 
           expect(err.lines, warnings);
           expect(read(path), text);
+          expect(exitCode, 0);
           expect(check(['--app-id']), isEmpty);
-          expect(err.lines, warnings);
+          expect(err.lines, [...warnings, notChecked]);
+          expect(exitCode, 1);
+          expect(check(), isEmpty);
           expect(exitCode, 0);
         });
       }
@@ -719,9 +749,10 @@ android {
 
           runGenerate(['--app-id']);
           expect(err.lines, warnings);
-          expect(check(['--app-id']), isEmpty);
-          expect(err.lines, warnings);
           expect(exitCode, 0);
+          expect(check(['--app-id']), isEmpty);
+          expect(err.lines, [...warnings, notChecked]);
+          expect(exitCode, 1);
         });
       }
 
@@ -744,6 +775,26 @@ android {
           expect(snapshot(), before);
         });
       }
+
+      test('needs only the ID of a platform that the app has', () {
+        writeIds('com.example.quill_moor');
+        write(kotlin, gradle('com.example.old'));
+        runGenerate(['--app-id']);
+        expect(err.lines, isEmpty);
+        expect(read(kotlin), gradle('com.example.quill_moor'));
+
+        Directory('android').deleteSync(recursive: true);
+        writeIds(null, 'com.example.quill-moor');
+        write(xcode, configuration('com.example.old'));
+        runGenerate(['--app-id']);
+        expect(err.lines, isEmpty);
+        expect(read(xcode), configuration('"com.example.quill-moor"'));
+
+        writeIds(null);
+        runGenerate(['--app-id']);
+        expect(err.lines, ['Brand .: bundleId: required by --app-id']);
+        expect(exitCode, 1);
+      });
 
       for (final key in ['applicationId', 'bundleId']) {
         test('fails on $key in ignoredKeys', () {

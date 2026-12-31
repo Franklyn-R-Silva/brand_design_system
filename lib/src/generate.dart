@@ -84,23 +84,21 @@ void generateBrand(
     final brand = flavors == null
         ? brands.values.single
         : _defaultBrand(flavors, yaml ?? '');
-    if (appId) {
+    for (final (platform, key, id) in [
+      ('android', BrandKey.applicationId, brand.applicationId),
+      ('ios', BrandKey.bundleId, brand.bundleId),
+    ]) {
+      if (!appId || !Directory(platform).existsSync()) continue;
       // Up to 0.4.0, a file with an ID of its own had to ignore its key.
-      for (final key in [BrandKey.applicationId, BrandKey.bundleId]) {
-        _checkNotIgnored(key, keys, '--app-id');
-      }
+      _checkNotIgnored(key, keys, '--app-id');
       // Without one, the app would keep the previous brand's.
-      if (brand.applicationId == null) {
+      if (id == null) {
         throw BrandException(
-          keys[BrandKey.applicationId],
-          'required by --app-id',
-        );
-      }
-      if (brand.bundleId == null) {
-        throw BrandException(
-          keys[BrandKey.bundleId],
-          'required by --app-id, as ${brand.applicationId} has an underscore, '
-          'which iOS does not accept',
+          keys[key],
+          brand.applicationId == null
+              ? 'required by --app-id'
+              : 'required by --app-id, as ${brand.applicationId} has an '
+                    'underscore, which iOS does not accept',
         );
       }
     }
@@ -156,6 +154,7 @@ void generateBrand(
         );
       }
     }
+    var idLeftAlone = false;
     // Also throws for whatever the run would refuse, before --out is created.
     final staleAssets = dir == null
         ? staleFlavorAssets(
@@ -173,6 +172,10 @@ void generateBrand(
             appName: appName,
             appId: appId,
             warn: stderr.writeln,
+            warnId: (warning) {
+              stderr.writeln(warning);
+              idLeftAlone = true;
+            },
           );
     if (dir != null) {
       final left = flavorFiles('.');
@@ -260,6 +263,7 @@ void generateBrand(
       ];
       if (stale.isEmpty &&
           undeclared.isEmpty &&
+          !idLeftAlone &&
           noFlavors == null &&
           !fixedName) {
         stdout.writeln(
@@ -287,6 +291,13 @@ void generateBrand(
           stderr.writeln('  $path');
         }
         stderr.writeln('To update them, run the same command without --check.');
+      }
+      if (idLeftAlone) {
+        stderr.writeln(
+          '$all: the app ID was not checked, as the warnings above say, so '
+          "it can be another brand's. If you set it by hand, leave --app-id out "
+          'of --check.',
+        );
       }
       if (noFlavors != null) {
         stderr.writeln(

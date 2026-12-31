@@ -9,8 +9,9 @@
 - New optional keys `applicationId`, the app's ID on Android, and `bundleId`, on
   iOS, which defaults to `applicationId`. `--app-id` puts them in the Gradle file
   and in the Xcode project, so each brand is an app of its own. Off by default;
-  with it, a brand without an `applicationId` is an error, and so is either key
-  in `ignoredKeys` (#77).
+  with it, a brand without the ID of a platform that the app has is an error, and
+  so is its key in `ignoredKeys`. With `--check` too, an ID that the command
+  leaves alone is an error (#77).
 - `--brands <folder>`, in place of `--brand`, writes one flavor for each brand in
   the folder, so `flutter build apk --flavor <id>` builds any of them from one
   checkout. Each app has only its brand's values, images, icon, splash screen,

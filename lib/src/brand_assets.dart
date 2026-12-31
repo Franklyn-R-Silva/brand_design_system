@@ -132,9 +132,17 @@ final _buildSettings = RegExp(r'buildSettings = \{[\s\S]*?\};');
 // Not GENERATE_INFOPLIST_FILE, which a target without a file has.
 final _infoPlist = RegExp(r'(?<!\w)INFOPLIST_FILE\s*=');
 
-final _bundleId = RegExp(
-  r'(?<!\w)(PRODUCT_BUNDLE_IDENTIFIER(?:\[[^\]]*\])*"?\s*=\s*)'
-  r'("[^"]*"|[^\s;"]+)(?=\s*;)',
+// What comes before the value of the setting [name], then the value.
+RegExp _xcodeSetting(String name) => RegExp(
+  '(?<!\\w)($name'
+  r'(?:\[[^\]]*\])*"?\s*=\s*)("[^"]*"|[^\s;"]+)(?=\s*;)',
+);
+
+final _bundleId = _xcodeSetting('PRODUCT_BUNDLE_IDENTIFIER');
+
+// Also a watch app's reference to its app, which is not an ID of its own.
+final _bundleIdOrReference = _xcodeSetting(
+  '(?:PRODUCT_BUNDLE_IDENTIFIER|INFOPLIST_KEY_WKCompanionAppBundleIdentifier)',
 );
 
 /// The text that [markup], read as Latin-1, stands for.
@@ -355,7 +363,7 @@ String _idXcode(String project, Brand brand, void Function(String) warn) {
     return project;
   }
   final app = apps.single;
-  return project.replaceAllMapped(_bundleId, (match) {
+  return project.replaceAllMapped(_bundleIdOrReference, (match) {
     final old = unquoted(match);
     if (old != app && !old.startsWith('$app.')) return match[0]!;
     final id = '${brand.bundleId}${old.substring(app.length)}';
@@ -640,8 +648,8 @@ String? _updateBlock(
 ///
 /// With [appName], it also puts the brand's names, and `brand600` as the theme
 /// color, in the files of [app] that name it on Android, iOS and the web. With
-/// [appId], which needs a [brand] with both IDs, it puts them in the Gradle file
-/// and in the Xcode project.
+/// [appId], which needs a [brand] with the ID of each platform of [app], it puts
+/// them in the Gradle file and in the Xcode project.
 ///
 /// Throws a [FileSystemException], before anything is written, when [dir] or
 /// a file the brand names is inside [brandAssetsDir], which this empties, when
@@ -714,8 +722,8 @@ void _apply(String app, _Plan plan) {
 /// The paths, relative to [app], that [writeBrandAssets] would create, change
 /// or delete, sorted. Empty when the app is up to date. Writes nothing.
 ///
-/// [warn] gets a message for each label that [appName], and each ID that [appId],
-/// leaves alone.
+/// [warn] gets a message for each label that [appName] leaves alone, and [warnId]
+/// for each ID that [appId] does, which is not in the list.
 ///
 /// Throws a [FileSystemException] when [writeBrandAssets] would.
 List<String> staleBrandAssets(
@@ -727,6 +735,7 @@ List<String> staleBrandAssets(
   bool appName = false,
   bool appId = false,
   void Function(String warning)? warn,
+  void Function(String warning)? warnId,
 }) => _stale(
   app,
   _plan(
@@ -738,6 +747,7 @@ List<String> staleBrandAssets(
     appName: appName,
     appId: appId,
     warn: warn,
+    warnId: warnId,
   ),
 );
 
@@ -848,6 +858,7 @@ _Plan _plan(
   required bool appName,
   required bool appId,
   void Function(String warning)? warn,
+  void Function(String warning)? warnId,
 }) {
   final files = _brandFiles(brand, dir: dir, app: app, folder: brandAssetsDir);
   final old = [..._oldAssets(app)];
@@ -882,16 +893,18 @@ _Plan _plan(
     }
   }
 
-  for (final MapEntry(key: path, value: edit) in {
-    if (appName) ..._nameEdits,
-    if (appId) ..._idEdits,
-  }.entries) {
-    final file = File('$app/$path');
-    if (!file.existsSync()) continue;
-    // The loading logo may have changed index.html above.
-    final before = latin1.decode(files[path] ?? file.readAsBytesSync());
-    final after = edit(before, brand, warn ?? (_) {});
-    if (after != before) files[path] = latin1.encode(after);
+  for (final (edits, warn) in [
+    if (appName) (_nameEdits, warn),
+    if (appId) (_idEdits, warnId),
+  ]) {
+    for (final MapEntry(key: path, value: edit) in edits.entries) {
+      final file = File('$app/$path');
+      if (!file.existsSync()) continue;
+      // The loading logo may have changed index.html above.
+      final before = latin1.decode(files[path] ?? file.readAsBytesSync());
+      final after = edit(before, brand, warn ?? (_) {});
+      if (after != before) files[path] = latin1.encode(after);
+    }
   }
 
   bool has(String platform) => Directory('$app/$platform').existsSync();
@@ -899,7 +912,7 @@ _Plan _plan(
     for (final platform in ['android', 'ios']) {
       final paths = _idEdits.keys.where((e) => e.startsWith('$platform/'));
       if (has(platform) && !paths.any((e) => File('$app/$e').existsSync())) {
-        warn?.call(
+        warnId?.call(
           'Warning: ${paths.join(' or ')}: not found, so the app does not get '
           "the brand's ID on this platform. Set it by hand.",
         );
