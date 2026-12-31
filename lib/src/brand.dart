@@ -7,7 +7,8 @@ import 'design_tokens.dart';
 /// The keys of a brand file. Each value's name is also its default key in the
 /// JSON; a [BrandKeyMap] can rename it.
 enum BrandKey {
-  /// A short identifier, such as `acme`. Required.
+  /// A short identifier, such as `acme`, and the name of the brand's flavor with
+  /// `--brands`, which then takes only letters, digits and `_`. Required.
   id,
 
   /// The app's display name. Required.
@@ -19,7 +20,8 @@ enum BrandKey {
   /// The name of the company behind the app. Defaults to [name].
   company,
 
-  /// The app's ID on Android, such as `com.example.acme`. Defaults to none.
+  /// The app's ID on Android, such as `com.example.acme`. Defaults to none;
+  /// `--app-id` and `--brands` need it.
   applicationId,
 
   /// The app's bundle ID on iOS, such as `com.example.acme`. Defaults to
