@@ -17,6 +17,9 @@
   checkout. Each app has only its brand's values, images, icon, splash screen,
   name and ID. Android only: it needs a `default-flavor` in `pubspec.yaml` and
   brands without fonts. `--brand` works as before (#80).
+- The package ships a skill for AI coding agents, so the widgets they write take
+  their colors, spacing, fonts and logos from the brand.
+  `dart run skills@ get --package brand_design_system --all` installs it (#79).
 
 ## 0.4.0
 
